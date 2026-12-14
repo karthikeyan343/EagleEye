@@ -3,9 +3,9 @@ import { Product } from '../types/product';
 import anprImg from '../assets/images/products/anpr-camera.jpg';
 import breathImg from '../assets/images/products/breath-analyser.jpg';
 import cctvImg from '../assets/images/products/cctv-camera.jpg';
-import weighingImg from '../assets/images/products/weighing-machine.jpg';
-import aiSurveillanceImg from '../assets/images/products/ai-surveillance.svg';
-import droneImg from '../assets/images/products/drone-camera.svg';
+import weighingImg from '../assets/images/products/images2.jpg';
+import aiSurveillanceImg from '../assets/images/products/images1.jpg';
+import droneImg from '../assets/images/products/images3.jpg';
 
 export type { Product } from '../types/product';
 

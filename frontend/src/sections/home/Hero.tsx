@@ -1,15 +1,12 @@
 import React from "react";
 import { Box, Typography, Stack, Button } from "@mui/material";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-
 import HeroVideoBackground from "./components/HeroVideoBackground";
 import heroVideosData from "../../data/heroVideos.json";
-
 interface HeroProps {
   onExploreProducts: () => void;
   onExploreServices: () => void;
 }
-
 export const Hero: React.FC<HeroProps> = ({
   onExploreProducts,
   onExploreServices,
@@ -28,26 +25,14 @@ export const Hero: React.FC<HeroProps> = ({
         color: "#ffffff",
       }}
     >
-      {/* =====================================================
-          BACKGROUND VIDEO
-          ===================================================== */}
-
       <HeroVideoBackground videos={heroVideosData} />
-
-      {/* =====================================================
-          HERO CONTENT
-          ===================================================== */}
-
       <Box
         sx={{
           position: "relative",
           zIndex: 4,
-
           width: "100%",
           height: "100%",
-
           boxSizing: "border-box",
-
           px: {
             xs: 3,
             sm: 4,
@@ -67,9 +52,6 @@ export const Hero: React.FC<HeroProps> = ({
           justifyContent: "flex-end",
         }}
       >
-        {/* =================================================
-            BOTTOM CONTENT
-            ================================================= */}
 
         <Box
           sx={{
@@ -92,41 +74,26 @@ export const Hero: React.FC<HeroProps> = ({
             },
           }}
         >
-          {/* =================================================
-              LEFT — HEADING
-              ================================================= */}
-
           <Box>
             <Typography
               component="h1"
               sx={{
                 m: 0,
-
                 fontFamily:
                   '"Trueno", "Sora", sans-serif',
-
                 fontSize: {
                   xs: "2rem",
                   sm: "2.6rem",
-                  md: "3.2rem",
-                  lg: "3.75rem",
+                  md: "3.1rem",
                 },
-
                 fontWeight: 500,
-
                 lineHeight: {
                   xs: 1.15,
                   sm: 1.12,
-                  md: 1.08,
-                  lg: 1.08,
+                  md: 1.05,
                 },
-
                 letterSpacing: "-0.025em",
-
                 color: "#ffffff",
-
-                textShadow:
-                  "0 2px 12px rgba(0, 0, 0, 0.45)",
               }}
             >
               AI to protect the
@@ -134,10 +101,6 @@ export const Hero: React.FC<HeroProps> = ({
               physical world
             </Typography>
           </Box>
-
-          {/* =================================================
-              RIGHT — DESCRIPTION + BUTTONS
-              ================================================= */}
 
           <Box
             sx={{
@@ -166,20 +129,15 @@ export const Hero: React.FC<HeroProps> = ({
 
                 fontFamily:
                   '"Sora", sans-serif',
-
                 color:
                   "rgba(255, 255, 255, 0.92)",
-
                 fontSize: {
                   xs: "0.875rem",
                   sm: "0.9375rem",
                   md: "1.05rem",
                 },
-
                 fontWeight: 400,
-
                 lineHeight: 1.55,
-
                 textShadow:
                   "0 1px 8px rgba(0, 0, 0, 0.5)",
               }}
@@ -189,10 +147,6 @@ export const Hero: React.FC<HeroProps> = ({
               Transforming raw surveillance into
               actionable intelligence in real time.
             </Typography>
-
-            {/* =================================================
-                MENTOR BUTTONS
-                ================================================= */}
 
             <Stack
               direction="row"
@@ -205,10 +159,6 @@ export const Hero: React.FC<HeroProps> = ({
                 alignItems: "center",
               }}
             >
-              {/* =================================================
-                  ABOUT US — MENTOR STYLE
-                  ================================================= */}
-
               <Button
                 onClick={onExploreServices}
                 variant="contained"
@@ -220,15 +170,15 @@ export const Hero: React.FC<HeroProps> = ({
                   },
 
                   height: {
-                    xs: 42,
-                    sm: 46,
-                    md: 50,
+                    xs: 34,
+                    sm: 38,
+                    md: 42,
                   },
 
                   px: {
                     xs: 2,
-                    sm: 2.3,
-                    md: 2.5,
+                    sm: 2,
+                    md: 2,
                   },
 
                   borderRadius: {
@@ -251,7 +201,7 @@ export const Hero: React.FC<HeroProps> = ({
                   fontSize: {
                     xs: "0.9rem",
                     sm: "0.95rem",
-                    md: "1rem",
+                    md: "0.98rem",
                   },
 
                   fontWeight: 500,
@@ -269,10 +219,6 @@ export const Hero: React.FC<HeroProps> = ({
               >
                 About us
               </Button>
-
-              {/* =================================================
-                  EXPLORE — MENTOR STYLE
-                  ================================================= */}
 
               <Button
                 onClick={onExploreProducts}
@@ -296,9 +242,9 @@ export const Hero: React.FC<HeroProps> = ({
                   },
 
                   height: {
-                    xs: 42,
-                    sm: 46,
-                    md: 50,
+                    xs: 34,
+                    sm: 38,
+                    md: 42,
                   },
 
                   px: {
@@ -313,12 +259,6 @@ export const Hero: React.FC<HeroProps> = ({
                     md: "10px",
                   },
 
-                  /*
-                   * Mentor button:
-                   * dark / transparent background
-                   * white text
-                   * white border
-                   */
                   backgroundColor:
                     "rgba(0, 0, 0, 0.25)",
 
@@ -340,7 +280,7 @@ export const Hero: React.FC<HeroProps> = ({
                   fontSize: {
                     xs: "0.9rem",
                     sm: "0.95rem",
-                    md: "1rem",
+                    md: "0.98rem",
                   },
 
                   fontWeight: 500,

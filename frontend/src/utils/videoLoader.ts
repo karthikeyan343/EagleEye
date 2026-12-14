@@ -10,15 +10,6 @@ export interface HeroVideoConfig {
   overlayOpacity?: number;
 }
 
-/**
- * Resolves a hero video filename to its public URL.
- *
- * Videos are stored in:
- * public/clips/Hero/
- *
- * Therefore Vite serves them from:
- * /clips/Hero/
- */
 export const resolveHeroVideoUrl = (
   fileNameOrPath: string
 ): string => {

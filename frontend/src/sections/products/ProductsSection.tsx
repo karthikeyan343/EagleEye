@@ -28,31 +28,26 @@ import ANPR from "../../assets/images/products/anpr.png";
 gsap.registerPlugin(ScrollTrigger);
 
 export const ProductsSection: React.FC = () => {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
+  const sectionRef =
+    useRef<HTMLDivElement>(null);
 
-  /*
-   * ================================
-   * SCROLL TO SECTION
-   * ================================
-   */
+  const trackRef =
+    useRef<HTMLDivElement>(null);
 
-  const scrollTo = useCallback((id: string) => {
-    const element = document.getElementById(id);
+  const scrollTo = useCallback(
+    (id: string) => {
+      const element =
+        document.getElementById(id);
 
-    if (element) {
-      element.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }
-  }, []);
-
-  /*
-   * ================================
-   * PRODUCT IMAGES
-   * ================================
-   */
+      if (element) {
+        element.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }
+    },
+    []
+  );
 
   const productImages = [
     ANPR,
@@ -60,125 +55,327 @@ export const ProductsSection: React.FC = () => {
     Camera,
   ];
 
-  /*
-   * ================================
-   * GSAP HORIZONTAL SCROLL
-   * ================================
-   */
-
   useEffect(() => {
-    const section = sectionRef.current;
-    const track = trackRef.current;
+    const section =
+      sectionRef.current;
+
+    const track =
+      trackRef.current;
 
     if (!section || !track) {
       return;
     }
 
     const ctx = gsap.context(() => {
-      /*
-       * Calculate how far the product
-       * track needs to move horizontally.
-       */
-
-      const calculateDistance = () => {
-        const trackWidth = track.scrollWidth;
-        const windowWidth = window.innerWidth;
-
-        return Math.max(
-          0,
-          trackWidth -
-            windowWidth +
-            (windowWidth > 1200 ? 120 : 60)
-        );
-      };
-
-      const scrollDistance = calculateDistance();
+      const mm =
+        gsap.matchMedia();
 
       /*
-       * Only create horizontal animation
-       * when there is actually content
-       * outside the viewport.
+       * ============================================================
+       * DESKTOP / TABLET
+       * ============================================================
        */
 
-      if (scrollDistance > 0) {
-        const horizontalTween = gsap.to(track, {
-          x: () => -calculateDistance(),
-          ease: "none",
+      mm.add(
+        "(min-width: 768px)",
+        () => {
+          const calculateDistance =
+            () => {
+              const trackWidth =
+                track.scrollWidth;
 
-          scrollTrigger: {
-            trigger: section,
+              const viewportWidth =
+                window.innerWidth;
 
-            /*
-             * Keep the section fixed while
-             * the horizontal cards move.
-             */
+              return Math.max(
+                0,
+                trackWidth -
+                  viewportWidth +
+                  (viewportWidth > 1200
+                    ? 120
+                    : 60)
+              );
+            };
 
-            pin: true,
+          const initialDistance =
+            calculateDistance();
 
-            /*
-             * Smooth connection between
-             * vertical scroll and horizontal movement.
-             */
+          if (
+            initialDistance <= 0
+          ) {
+            return;
+          }
 
-            scrub: 0.8,
+          /*
+           * Main horizontal movement.
+           */
+          const horizontalTween =
+            gsap.to(track, {
+              x: () =>
+                -calculateDistance(),
 
-            start: "top top",
-
-            /*
-             * The amount of vertical scrolling
-             * required to complete horizontal movement.
-             */
-
-            end: () => `+=${calculateDistance()}`,
-
-            anticipatePin: 1,
-
-            invalidateOnRefresh: true,
-          },
-        });
-
-        /*
-         * ================================
-         * IMAGE PARALLAX
-         * ================================
-         */
-
-        const cardImages = track.querySelectorAll(
-          ".product-parallax-img"
-        );
-
-        cardImages.forEach((img) => {
-          gsap.fromTo(
-            img,
-            {
-              xPercent: -5,
-            },
-            {
-              xPercent: 5,
               ease: "none",
 
               scrollTrigger: {
                 trigger: section,
+
+                pin: true,
+
+                scrub: 0.8,
 
                 start: "top top",
 
                 end: () =>
                   `+=${calculateDistance()}`,
 
-                scrub: 0.8,
+                anticipatePin: 1,
+
+                invalidateOnRefresh: true,
               },
+            });
+
+          /*
+           * Product image parallax.
+           */
+          const cardImages =
+            track.querySelectorAll<HTMLElement>(
+              ".product-parallax-img"
+            );
+
+          cardImages.forEach(
+            (img) => {
+              gsap.fromTo(
+                img,
+                {
+                  xPercent: -5,
+                },
+                {
+                  xPercent: 5,
+
+                  ease: "none",
+
+                  scrollTrigger: {
+                    trigger: section,
+
+                    start: "top top",
+
+                    end: () =>
+                      `+=${calculateDistance()}`,
+
+                    scrub: 0.8,
+
+                    invalidateOnRefresh: true,
+                  },
+                }
+              );
             }
           );
-        });
 
-        return () => {
-          horizontalTween.kill();
-        };
-      }
+          return () => {
+            horizontalTween.kill();
+          };
+        }
+      );
+
+      /*
+       * ============================================================
+       * MOBILE
+       * ============================================================
+       *
+       * IMPORTANT:
+       *
+       * The user does NOT drag the cards horizontally.
+       *
+       * The user continues normal vertical scrolling.
+       *
+       * When the Products section reaches the top:
+       *
+       *       section becomes pinned
+       *
+       *       vertical scroll UP
+       *              ↓
+       *       cards move LEFT
+       *
+       *       vertical scroll DOWN
+       *              ↓
+       *       cards move RIGHT
+       *
+       * After the last card:
+       *
+       *       section releases
+       *              ↓
+       *       normal page scrolling
+       */
+
+      mm.add(
+        "(max-width: 767px)",
+        () => {
+          /*
+           * Calculate the actual horizontal
+           * distance required by the product track.
+           */
+          const calculateMobileDistance =
+            () => {
+              const trackWidth =
+                track.scrollWidth;
+
+              const viewportWidth =
+                section.clientWidth;
+
+              /*
+               * Keep the same left/right visual
+               * padding used by the mobile layout.
+               */
+              const horizontalPadding =
+                36;
+
+              return Math.max(
+                0,
+                trackWidth -
+                  viewportWidth +
+                  horizontalPadding
+              );
+            };
+
+          /*
+           * Always start mobile animation
+           * from the first product.
+           */
+          gsap.set(track, {
+            x: 0,
+          });
+
+          const initialDistance =
+            calculateMobileDistance();
+
+          if (
+            initialDistance <= 0
+          ) {
+            return;
+          }
+
+          /*
+           * ========================================================
+           * MOBILE MAIN HORIZONTAL MOVEMENT
+           * ========================================================
+           */
+
+          const mobileHorizontalTween =
+            gsap.to(track, {
+              x: () =>
+                -calculateMobileDistance(),
+
+              ease: "none",
+
+              scrollTrigger: {
+                trigger: section,
+
+                /*
+                 * THIS IS THE IMPORTANT PART.
+                 *
+                 * The entire Products section
+                 * stays fixed while the user continues
+                 * scrolling vertically.
+                 */
+                pin: true,
+
+                /*
+                 * Makes vertical scroll directly control
+                 * horizontal product movement.
+                 */
+                scrub: 0.8,
+
+                /*
+                 * Pin starts when Products section
+                 * reaches the top of viewport.
+                 */
+                start: "top top",
+
+                /*
+                 * Vertical scroll distance.
+                 *
+                 * The longer the product track,
+                 * the longer the section remains pinned.
+                 */
+                end: () =>
+                  `+=${calculateMobileDistance()}`,
+
+                anticipatePin: 1,
+
+                invalidateOnRefresh: true,
+
+                /*
+                 * Do not let a fast mobile swipe
+                 * immediately skip the entire section.
+                 */
+                fastScrollEnd: false,
+
+                /*
+                 * Better behavior when the browser
+                 * refreshes or recalculates layout.
+                 */
+                pinSpacing: true,
+              },
+            });
+
+          /*
+           * ========================================================
+           * MOBILE PRODUCT IMAGE PARALLAX
+           * ========================================================
+           */
+
+          const cardImages =
+            track.querySelectorAll<HTMLElement>(
+              ".product-parallax-img"
+            );
+
+          cardImages.forEach(
+            (img) => {
+              gsap.fromTo(
+                img,
+                {
+                  xPercent: -4,
+                },
+                {
+                  xPercent: 4,
+
+                  ease: "none",
+
+                  scrollTrigger: {
+                    trigger: section,
+
+                    start: "top top",
+
+                    end: () =>
+                      `+=${calculateMobileDistance()}`,
+
+                    scrub: 0.8,
+
+                    invalidateOnRefresh: true,
+                  },
+                }
+              );
+            }
+          );
+
+          /*
+           * Refresh after mobile layout has settled.
+           */
+          requestAnimationFrame(() => {
+            ScrollTrigger.refresh();
+          });
+
+          return () => {
+            mobileHorizontalTween.kill();
+          };
+        }
+      );
     }, sectionRef);
 
     /*
-     * Refresh GSAP when browser size changes.
+     * ============================================================
+     * RESIZE
+     * ============================================================
      */
 
     const handleResize = () => {
@@ -190,6 +387,23 @@ export const ProductsSection: React.FC = () => {
       handleResize
     );
 
+    /*
+     * ============================================================
+     * ORIENTATION CHANGE
+     * ============================================================
+     */
+
+    window.addEventListener(
+      "orientationchange",
+      handleResize
+    );
+
+    /*
+     * ============================================================
+     * CLEANUP
+     * ============================================================
+     */
+
     return () => {
       ctx.revert();
 
@@ -197,14 +411,13 @@ export const ProductsSection: React.FC = () => {
         "resize",
         handleResize
       );
+
+      window.removeEventListener(
+        "orientationchange",
+        handleResize
+      );
     };
   }, []);
-
-  /*
-   * ================================
-   * RENDER
-   * ================================
-   */
 
   return (
     <Box
@@ -214,15 +427,7 @@ export const ProductsSection: React.FC = () => {
       sx={{
         width: "100%",
 
-        /*
-         * White section
-         */
-
         backgroundColor: "#FFFFFF",
-
-        /*
-         * Full viewport section
-         */
 
         minHeight: "100vh",
         height: "100vh",
@@ -233,41 +438,33 @@ export const ProductsSection: React.FC = () => {
         justifyContent: "space-between",
 
         /*
-         * Keep horizontal scrolling clipped,
-         * but give the product track enough
-         * vertical space for card titles.
+         * Important:
+         *
+         * Do NOT use horizontal auto scrolling.
+         *
+         * GSAP controls the track movement.
          */
-
         overflow: "hidden",
 
         position: "relative",
 
         boxSizing: "border-box",
 
-        /*
-         * Responsive top spacing
-         */
-
         pt: {
-          xs: "40px",
+          xs: "45px",
           sm: "50px",
           md: "60px",
         },
 
-        /*
-         * Bottom spacing
-         */
-
         pb: {
-          xs: 2,
           sm: 2.5,
           md: 3.5,
         },
       }}
     >
-      {/* =========================================
-          SECTION HEADER
-          ========================================= */}
+      {/* ==========================================================
+          HEADER
+          ========================================================== */}
 
       <Box
         sx={{
@@ -287,7 +484,8 @@ export const ProductsSection: React.FC = () => {
             md: "row",
           },
 
-          justifyContent: "space-between",
+          justifyContent:
+            "space-between",
 
           alignItems: {
             xs: "flex-start",
@@ -304,10 +502,6 @@ export const ProductsSection: React.FC = () => {
           boxSizing: "border-box",
         }}
       >
-        {/* =========================================
-            LEFT CONTENT
-            ========================================= */}
-
         <Box
           sx={{
             maxWidth: {
@@ -325,9 +519,9 @@ export const ProductsSection: React.FC = () => {
                 '"Trueno", "Plus Jakarta Sans", "Outfit", "Montserrat", sans-serif',
 
               fontSize: {
-                xs: "28px",
-                sm: "32px",
-                md: "36px",
+                xs: "22px",
+                sm: "24px",
+                md: "28px",
               },
 
               fontWeight: 500,
@@ -348,6 +542,7 @@ export const ProductsSection: React.FC = () => {
               component="span"
               sx={{
                 color: "#0052FF",
+
                 fontWeight: 500,
               }}
             >
@@ -368,9 +563,9 @@ export const ProductsSection: React.FC = () => {
               color: "#737373",
 
               fontSize: {
-                xs: "14px",
-                sm: "15px",
-                md: "16px",
+                xs: "0.875rem",
+                sm: "0.9375rem",
+                md: "0.9rem",
               },
 
               fontWeight: 400,
@@ -387,13 +582,10 @@ export const ProductsSection: React.FC = () => {
           </Typography>
         </Box>
 
-        {/* =========================================
-            EXPLORE SERVICES BUTTON
-            ========================================= */}
-
         <Box
           sx={{
             display: "flex",
+
             alignItems: "center",
 
             flexShrink: 0,
@@ -446,6 +638,7 @@ export const ProductsSection: React.FC = () => {
 
               "& .MuiButton-endIcon": {
                 marginLeft: "8px",
+
                 marginRight: 0,
 
                 "& svg": {
@@ -454,7 +647,8 @@ export const ProductsSection: React.FC = () => {
               },
 
               "&:hover": {
-                backgroundColor: "#1E293B",
+                backgroundColor:
+                  "#1E293B",
 
                 color: "#FFFFFF",
 
@@ -473,18 +667,20 @@ export const ProductsSection: React.FC = () => {
         </Box>
       </Box>
 
-      {/* =========================================
-          HORIZONTAL PRODUCTS
-          ========================================= */}
+      {/* ==========================================================
+          PRODUCT TRACK CONTAINER
+          ========================================================== */}
 
       <Box
         sx={{
           width: "100%",
 
           /*
-           * Allow card content to remain visible.
+           * IMPORTANT:
+           *
+           * Keep overflow visible here.
+           * We are NOT using native horizontal scrolling.
            */
-
           overflow: "visible",
 
           position: "relative",
@@ -500,10 +696,6 @@ export const ProductsSection: React.FC = () => {
 
           boxSizing: "border-box",
 
-          /*
-           * Extra bottom space for product titles.
-           */
-
           pb: {
             xs: "15px",
             sm: "20px",
@@ -511,6 +703,10 @@ export const ProductsSection: React.FC = () => {
           },
         }}
       >
+        {/* ========================================================
+            HORIZONTAL PRODUCT TRACK
+            ======================================================== */}
+
         <Box
           ref={trackRef}
           sx={{
@@ -522,17 +718,23 @@ export const ProductsSection: React.FC = () => {
               md: "28px",
             },
 
+            /*
+             * Critical:
+             *
+             * The track must keep its full width.
+             */
             width: "max-content",
+
+            minWidth: "max-content",
 
             alignItems: "flex-start",
 
             py: 0,
 
-            willChange: "transform",
-
             /*
-             * Extra space below every card.
+             * GSAP changes transform: translateX(...)
              */
+            willChange: "transform",
 
             pb: {
               xs: "25px",
@@ -542,18 +744,20 @@ export const ProductsSection: React.FC = () => {
           }}
         >
           {productsData.map(
-            (product, index) => {
-              /*
-               * Preserve existing image
-               * mapping for the first 3 products.
-               */
-
+            (
+              product,
+              index
+            ) => {
               const productWithImage =
-                index < productImages.length
+                index <
+                productImages.length
                   ? {
                       ...product,
+
                       image:
-                        productImages[index],
+                        productImages[
+                          index
+                        ],
                     }
                   : product;
 
@@ -568,11 +772,6 @@ export const ProductsSection: React.FC = () => {
                       lg: "360px",
                     },
 
-                    /*
-                     * Increased height so the
-                     * product title has enough room.
-                     */
-
                     height: {
                       xs: "445px",
                       sm: "385px",
@@ -585,17 +784,17 @@ export const ProductsSection: React.FC = () => {
                       md: "26px",
                     },
 
-                    /*
-                     * Do not cut the title.
-                     */
-
                     overflow: "visible",
 
                     position: "relative",
 
+                    /*
+                     * Prevent cards from shrinking.
+                     */
                     flexShrink: 0,
 
-                    boxSizing: "border-box",
+                    boxSizing:
+                      "border-box",
                   }}
                 >
                   <ProductCard

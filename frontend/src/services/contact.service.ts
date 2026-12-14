@@ -27,12 +27,6 @@ export const contactService = {
   },
 };
 
-/*
- * Used by ContactSection.tsx
- * when it calls:
- *
- * await submitContactInquiry(formData);
- */
 export const submitContactInquiry = async (
   data: ContactFormData
 ): Promise<ApiResponse> => {

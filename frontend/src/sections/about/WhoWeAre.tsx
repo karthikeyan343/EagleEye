@@ -50,20 +50,21 @@ export const WhoWeAre: React.FC = () => {
         borderRadius: '16px',
         my: {
           xs: 2,
-          md: 0,
+          md: 4,
+          lg: 8,
         },
         p: {
-          xs: '20px',
-          sm: '24px',
-          md: '32px',
-          lg: '36px',
+          xs: '18px',
+          sm: '22px',
+          md: '28px',
+          lg: '30px',
         },
         boxSizing: 'border-box',
         overflow: 'hidden',
       }}
     >
       {/* SECTION HEADER */}
-      <Box
+      <Box  
         sx={{
           width: '100%',
           display: 'flex',
@@ -299,6 +300,24 @@ export const WhoWeAre: React.FC = () => {
               {paragraph}
             </Typography>
           ))}
+          <Typography
+            component="p"
+            sx={{
+              fontFamily: "'Sora', sans-serif",
+              fontWeight: 600,
+              fontSize: {
+                xs: "12.5px",
+                sm: "13px",
+                md: "13.5px",
+              },
+              lineHeight: 1.4,
+              color: "#FFFFFF",
+              mt: "6px",
+              mb: 0,
+            }}
+          >
+            — Founders of EagleEye Solution
+          </Typography>
         </Box>
       </Box>
     </Box>

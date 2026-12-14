@@ -1,21 +1,28 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+} from "react";
 
 import {
   Box,
   Container,
   Typography,
   IconButton,
-  Stack,
-} from '@mui/material';
+} from "@mui/material";
 
-import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
-import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
+import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
+import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
 
-import { servicesData } from '../../data/solutions';
+import { servicesData } from "../../data/solutions";
 
-import Frame12 from '../../assets/images/products/Camera.png';
-import ANPR from '../../assets/images/products/anpr.png';
-import Breathe from '../../assets/images/products/breathe.png';
+import Frame12 from "../../assets/images/products/Camera.png";
+import ANPR from "../../assets/images/products/anpr.png";
+import Breathe from "../../assets/images/products/breathe.png";
+import AiSurvilance from "../../assets/images/products/images1.jpg";
+import Weight from "../../assets/images/products/images2.jpg";
+import Drone from "../../assets/images/products/images3.jpg";
 
 export const ServicesCarousel: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -23,428 +30,782 @@ export const ServicesCarousel: React.FC = () => {
 
   const containerRef = useRef<HTMLDivElement>(null);
   const currentIndexRef = useRef(0);
+
   const dragStartXRef = useRef(0);
   const dragScrollLeftRef = useRef(0);
   const isDraggingRef = useRef(false);
-  const rafRef = useRef<number | null>(null);
-  const scrollTimeoutRef = useRef<number | null>(null);
 
-  const modifiedServicesData = servicesData.map((service, index) => {
-    if (index === 0) return { ...service, image: Frame12 };
-    if (index === 1) return { ...service, image: ANPR };
-    if (index === 2) return { ...service, image: ANPR };
-    if (index === 3) return { ...service, image: Breathe };
-    return service;
-  });
+  const rafRef = useRef<number | null>(null);
+  const scrollAnimationRef = useRef<number | null>(null);
+  const scrollStopTimerRef = useRef<number | null>(null);
+
+  /*
+   * Stores the last viewport width.
+   *
+   * On mobile, opening/closing the browser address bar can
+   * trigger a resize event even though the viewport width
+   * has not changed.
+   *
+   * We ignore those height-only resize events.
+   */
+  const lastViewportWidthRef = useRef(0);
+
+  /*
+   * ------------------------------------------------------------
+   * SERVICE DATA
+   * ------------------------------------------------------------
+   */
+
+  const modifiedServicesData = servicesData.map(
+    (service, index) => {
+      if (index === 0) {
+        return {
+          ...service,
+          image: Frame12,
+        };
+      }
+
+      if (index === 1) {
+        return {
+          ...service,
+          image: ANPR,
+        };
+      }
+
+      if (index === 2) {
+        return {
+          ...service,
+          image: AiSurvilance,
+        };
+      }
+
+      if (index === 3) {
+        return {
+          ...service,
+          image: Breathe,
+        };
+      }
+
+      if (index === 4) {
+        return {
+          ...service,
+          image: Weight,
+        };
+      }
+
+      if (index === 5) {
+        return {
+          ...service,
+          image: Drone,
+        };
+      }
+
+      return service;
+    }
+  );
 
   const totalServices = modifiedServicesData.length;
+
+  /*
+   * ------------------------------------------------------------
+   * INFINITE CAROUSEL
+   * ------------------------------------------------------------
+   */
 
   const COPY_COUNT = 5;
   const MIDDLE_COPY = 2;
 
   const infiniteServicesData = Array.from(
-    { length: COPY_COUNT },
+    {
+      length: COPY_COUNT,
+    },
     () => modifiedServicesData
   ).flat();
 
-  const setActiveIndex = useCallback((index: number) => {
-    currentIndexRef.current = index;
-    setCurrentIndex(index);
-  }, []);
+  /*
+   * ------------------------------------------------------------
+   * ACTIVE INDEX
+   * ------------------------------------------------------------
+   */
+
+  const setActiveIndex = useCallback(
+    (index: number) => {
+      currentIndexRef.current = index;
+      setCurrentIndex(index);
+    },
+    []
+  );
+
+  /*
+   * ------------------------------------------------------------
+   * GET CARD ELEMENTS
+   * ------------------------------------------------------------
+   */
 
   const getCardElements = useCallback(() => {
-    if (!containerRef.current) return [] as HTMLElement[];
+    if (!containerRef.current) {
+      return [] as HTMLElement[];
+    }
 
     return Array.from(
       containerRef.current.children
     ) as HTMLElement[];
   }, []);
 
+  /*
+   * ------------------------------------------------------------
+   * NORMALIZE INFINITE INDEX
+   * ------------------------------------------------------------
+   */
+
   const getNormalizedIndex = useCallback(
-    (index: number, total: number) => {
-      if (total <= 0) return 0;
+    (
+      index: number,
+      total: number
+    ) => {
+      if (total <= 0) {
+        return 0;
+      }
 
-      const baseIndex = ((index % total) + total) % total;
+      const baseIndex =
+        ((index % total) + total) % total;
 
-      return total * MIDDLE_COPY + baseIndex;
+      return (
+        total * MIDDLE_COPY +
+        baseIndex
+      );
     },
     []
   );
+
+  /*
+   * ------------------------------------------------------------
+   * SCROLL TO CARD
+   * ------------------------------------------------------------
+   */
 
   const scrollToCard = useCallback(
     (
       index: number,
-      behavior: ScrollBehavior = 'smooth'
+      behavior: ScrollBehavior = "smooth"
     ) => {
       const container = containerRef.current;
 
-      if (!container) return;
+      if (!container) {
+        return;
+      }
 
       const cards = container.children;
-      const card = cards[index] as HTMLElement | undefined;
 
-      if (!card) return;
+      const card = cards[index] as
+        | HTMLElement
+        | undefined;
 
-      container.scrollTo({
-        left: card.offsetLeft,
-        behavior,
+      if (!card) {
+        return;
+      }
+
+      const isMobile = window.innerWidth < 900;
+
+      const targetLeft = isMobile
+        ? card.offsetLeft -
+          (container.clientWidth -
+            card.offsetWidth) /
+            2
+        : card.offsetLeft;
+
+      if (
+        scrollAnimationRef.current !== null
+      ) {
+        window.cancelAnimationFrame(
+          scrollAnimationRef.current
+        );
+
+        scrollAnimationRef.current = null;
+      }
+
+      if (behavior === "auto") {
+        container.style.scrollSnapType = "none";
+        container.style.scrollBehavior = "auto";
+
+        container.scrollLeft = targetLeft;
+
+        container.style.scrollSnapType =
+          "x mandatory";
+
+        return;
+      }
+
+      const startLeft = container.scrollLeft;
+      const distance = targetLeft - startLeft;
+
+      if (Math.abs(distance) < 1) {
+        container.scrollLeft = targetLeft;
+        setActiveIndex(index);
+        return;
+      }
+
+      container.style.scrollSnapType = "none";
+      container.style.scrollBehavior = "auto";
+
+      const duration = 650;
+      const startTime = performance.now();
+
+      const easeOutCubic = (t: number) =>
+        1 - Math.pow(1 - t, 3);
+
+      const animate = (now: number) => {
+        const elapsed = now - startTime;
+
+        const progress = Math.min(
+          elapsed / duration,
+          1
+        );
+
+        const easedProgress =
+          easeOutCubic(progress);
+
+        container.scrollLeft =
+          startLeft +
+          distance * easedProgress;
+
+        if (progress < 1) {
+          scrollAnimationRef.current =
+            window.requestAnimationFrame(
+              animate
+            );
+
+          return;
+        }
+
+        container.scrollLeft = targetLeft;
+
+        scrollAnimationRef.current = null;
+
+        container.style.scrollSnapType =
+          "x mandatory";
+
+        container.style.scrollBehavior = "auto";
+
+        setActiveIndex(index);
+      };
+
+      scrollAnimationRef.current =
+        window.requestAnimationFrame(
+          animate
+        );
+    },
+    [setActiveIndex]
+  );
+
+  /*
+   * ------------------------------------------------------------
+   * FIND CLOSEST CARD
+   * ------------------------------------------------------------
+   */
+
+  const findClosestCardIndex = useCallback(
+    () => {
+      const container = containerRef.current;
+
+      if (!container) {
+        return 0;
+      }
+
+      const cards = Array.from(
+        container.children
+      ) as HTMLElement[];
+
+      let closestIndex =
+        currentIndexRef.current;
+
+      let closestDistance = Infinity;
+
+      const containerCenter =
+        container.scrollLeft +
+        container.clientWidth / 2;
+
+      cards.forEach((card, index) => {
+        const cardCenter =
+          card.offsetLeft +
+          card.offsetWidth / 2;
+
+        const distance = Math.abs(
+          cardCenter - containerCenter
+        );
+
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestIndex = index;
+        }
       });
+
+      return closestIndex;
     },
     []
   );
 
-  const findClosestCardIndex = useCallback(() => {
-    const container = containerRef.current;
+  /*
+   * ------------------------------------------------------------
+   * RECENTER INFINITE CAROUSEL
+   * ------------------------------------------------------------
+   */
 
-    if (!container) return 0;
-
-    const cards = Array.from(
-      container.children
-    ) as HTMLElement[];
-
-    let closestIndex = currentIndexRef.current;
-    let closestDistance = Infinity;
-
-    cards.forEach((card, index) => {
-      const distance = Math.abs(
-        card.offsetLeft - container.scrollLeft
-      );
-
-      if (distance < closestDistance) {
-        closestDistance = distance;
-        closestIndex = index;
-      }
-    });
-
-    return closestIndex;
-  }, []);
-
-  const recenterIfNeeded = useCallback(() => {
-    const container = containerRef.current;
-
-    if (
-      !container ||
-      totalServices <= 0 ||
-      isDraggingRef.current
-    ) {
-      return;
-    }
-
-    const currentIdx = currentIndexRef.current;
-
-    const normalizedIdx = getNormalizedIndex(
-      currentIdx,
-      totalServices
-    );
-
-    if (currentIdx !== normalizedIdx) {
-      const cards = getCardElements();
-
-      const currentCard = cards[currentIdx];
-      const targetCard = cards[normalizedIdx];
-
-      if (currentCard && targetCard) {
-        const scrollOffset =
-          targetCard.offsetLeft -
-          currentCard.offsetLeft;
-
-        container.style.scrollBehavior = 'auto';
-        container.style.scrollSnapType = 'none';
-
-        container.scrollLeft += scrollOffset;
-
-        void container.offsetWidth;
-
-        container.style.scrollSnapType = 'x mandatory';
-        container.style.scrollBehavior = 'smooth';
-
-        setActiveIndex(normalizedIdx);
-      }
-    }
-  }, [
-    getCardElements,
-    getNormalizedIndex,
-    setActiveIndex,
-    totalServices,
-  ]);
-
-  const updateActiveFromScroll = useCallback(() => {
-    if (!containerRef.current) return;
-
-    const nearest = findClosestCardIndex();
-
-    if (nearest !== currentIndexRef.current) {
-      setActiveIndex(nearest);
-    }
-  }, [
-    findClosestCardIndex,
-    setActiveIndex,
-  ]);
-
-  const handleScroll = useCallback(() => {
-    if (rafRef.current !== null) return;
-
-    rafRef.current = window.requestAnimationFrame(() => {
-      rafRef.current = null;
-
-      updateActiveFromScroll();
-
-      if (scrollTimeoutRef.current !== null) {
-        window.clearTimeout(
-          scrollTimeoutRef.current
-        );
-      }
-
-      scrollTimeoutRef.current = window.setTimeout(() => {
-        recenterIfNeeded();
-      }, 150);
-    });
-  }, [
-    recenterIfNeeded,
-    updateActiveFromScroll,
-  ]);
-
-  const moveBy = useCallback(
-    (delta: number) => {
+  const recenterIfNeeded = useCallback(
+    () => {
       const container = containerRef.current;
 
       if (
         !container ||
-        totalServices === 0
+        totalServices <= 0 ||
+        isDraggingRef.current
       ) {
         return;
       }
 
-      const current =
+      const currentIdx =
         currentIndexRef.current;
 
-      const target = current + delta;
+      const normalizedIdx =
+        getNormalizedIndex(
+          currentIdx,
+          totalServices
+        );
+
+      if (
+        currentIdx === normalizedIdx
+      ) {
+        return;
+      }
 
       const cards = getCardElements();
 
-      if (!cards[target]) return;
+      const currentCard =
+        cards[currentIdx];
 
-      setActiveIndex(target);
+      const targetCard =
+        cards[normalizedIdx];
 
-      scrollToCard(
-        target,
-        'smooth'
-      );
+      if (
+        !currentCard ||
+        !targetCard
+      ) {
+        return;
+      }
+
+      const scrollOffset =
+        targetCard.offsetLeft -
+        currentCard.offsetLeft;
+
+      container.style.scrollBehavior =
+        "auto";
+
+      container.style.scrollSnapType =
+        "none";
+
+      container.scrollLeft += scrollOffset;
+
+      void container.offsetWidth;
+
+      container.style.scrollSnapType =
+        "x mandatory";
+
+      container.style.scrollBehavior =
+        "auto";
+
+      setActiveIndex(normalizedIdx);
     },
     [
       getCardElements,
-      scrollToCard,
+      getNormalizedIndex,
       setActiveIndex,
       totalServices,
     ]
   );
 
-  const handlePrev = useCallback(
-    () => moveBy(-1),
-    [moveBy]
-  );
+  /*
+   * ------------------------------------------------------------
+   * UPDATE ACTIVE CARD
+   * ------------------------------------------------------------
+   */
 
-  const handleNext = useCallback(
-    () => moveBy(1),
-    [moveBy]
-  );
+  const updateActiveFromScroll =
+    useCallback(() => {
+      if (!containerRef.current) {
+        return;
+      }
 
-  const handleMouseDown = (
-    e: React.MouseEvent
-  ) => {
-    const container =
-      containerRef.current;
+      if (
+        scrollAnimationRef.current !== null
+      ) {
+        return;
+      }
 
-    if (!container) return;
+      const nearest =
+        findClosestCardIndex();
 
-    isDraggingRef.current = true;
+      if (
+        nearest !==
+        currentIndexRef.current
+      ) {
+        setActiveIndex(nearest);
+      }
+    }, [
+      findClosestCardIndex,
+      setActiveIndex,
+    ]);
 
-    setIsDragging(true);
+  /*
+   * ------------------------------------------------------------
+   * SCROLL HANDLER
+   * ------------------------------------------------------------
+   */
 
-    dragStartXRef.current =
-      e.pageX -
-      container.offsetLeft;
-
-    dragScrollLeftRef.current =
-      container.scrollLeft;
-
-    container.style.scrollBehavior =
-      'auto';
-
-    container.style.scrollSnapType =
-      'none';
-  };
-
-  const handleMouseMove = (
-    e: React.MouseEvent
-  ) => {
-    const container =
-      containerRef.current;
-
-    if (
-      !isDraggingRef.current ||
-      !container
-    ) {
+  const handleScroll = useCallback(() => {
+    if (rafRef.current !== null) {
       return;
     }
 
-    e.preventDefault();
-
-    const x =
-      e.pageX -
-      container.offsetLeft;
-
-    const walk =
-      (x -
-        dragStartXRef.current) *
-      1.5;
-
-    container.scrollLeft =
-      dragScrollLeftRef.current -
-      walk;
-  };
-
-  const handleMouseUpOrLeave = () => {
-    const container =
-      containerRef.current;
+    rafRef.current =
+      window.requestAnimationFrame(() => {
+        rafRef.current = null;
+        updateActiveFromScroll();
+      });
 
     if (
-      !isDraggingRef.current ||
-      !container
+      scrollStopTimerRef.current !== null
     ) {
-      return;
+      window.clearTimeout(
+        scrollStopTimerRef.current
+      );
     }
 
-    isDraggingRef.current = false;
+    scrollStopTimerRef.current =
+      window.setTimeout(() => {
+        if (!isDraggingRef.current) {
+          recenterIfNeeded();
+        }
+      }, 180);
+  }, [
+    updateActiveFromScroll,
+    recenterIfNeeded,
+  ]);
 
-    setIsDragging(false);
+  /*
+   * ------------------------------------------------------------
+   * PREVIOUS
+   * ------------------------------------------------------------
+   */
 
-    container.style.scrollSnapType =
-      'x mandatory';
+  const handlePrevious = useCallback(() => {
+    const current =
+      currentIndexRef.current;
 
-    container.style.scrollBehavior =
-      'smooth';
-
-    const nearest =
-      findClosestCardIndex();
-
-    setActiveIndex(nearest);
+    const previous = current - 1;
 
     scrollToCard(
-      nearest,
-      'smooth'
+      previous,
+      "smooth"
     );
-  };
+  }, [scrollToCard]);
+
+  /*
+   * ------------------------------------------------------------
+   * NEXT
+   * ------------------------------------------------------------
+   */
+
+  const handleNext = useCallback(() => {
+    const current =
+      currentIndexRef.current;
+
+    const next = current + 1;
+
+    scrollToCard(
+      next,
+      "smooth"
+    );
+  }, [scrollToCard]);
+
+  /*
+   * ------------------------------------------------------------
+   * POINTER DOWN
+   * ------------------------------------------------------------
+   */
+
+  const handlePointerDown =
+    useCallback(
+      (
+        event: React.PointerEvent<HTMLDivElement>
+      ) => {
+        /*
+         * Do not interfere with native
+         * mobile touch scrolling.
+         */
+
+        if (
+          event.pointerType === "touch"
+        ) {
+          return;
+        }
+
+        const container =
+          containerRef.current;
+
+        if (!container) {
+          return;
+        }
+
+        isDraggingRef.current = true;
+        setIsDragging(true);
+
+        dragStartXRef.current =
+          event.clientX;
+
+        dragScrollLeftRef.current =
+          container.scrollLeft;
+
+        container.style.scrollSnapType =
+          "none";
+
+        container.style.scrollBehavior =
+          "auto";
+
+        container.setPointerCapture(
+          event.pointerId
+        );
+      },
+      []
+    );
+
+  /*
+   * ------------------------------------------------------------
+   * POINTER MOVE
+   * ------------------------------------------------------------
+   */
+
+  const handlePointerMove =
+    useCallback(
+      (
+        event: React.PointerEvent<HTMLDivElement>
+      ) => {
+        if (
+          event.pointerType === "touch"
+        ) {
+          return;
+        }
+
+        if (!isDraggingRef.current) {
+          return;
+        }
+
+        const container =
+          containerRef.current;
+
+        if (!container) {
+          return;
+        }
+
+        const delta =
+          event.clientX -
+          dragStartXRef.current;
+
+        container.scrollLeft =
+          dragScrollLeftRef.current -
+          delta;
+      },
+      []
+    );
+
+  /*
+   * ------------------------------------------------------------
+   * POINTER UP
+   * ------------------------------------------------------------
+   */
+
+  const handlePointerUp =
+    useCallback(
+      (
+        event?: React.PointerEvent<HTMLDivElement>
+      ) => {
+        if (
+          event &&
+          event.pointerType === "touch"
+        ) {
+          return;
+        }
+
+        if (!isDraggingRef.current) {
+          return;
+        }
+
+        const container =
+          containerRef.current;
+
+        isDraggingRef.current = false;
+        setIsDragging(false);
+
+        if (
+          container &&
+          event
+        ) {
+          try {
+            container.releasePointerCapture(
+              event.pointerId
+            );
+          } catch {
+            // Pointer capture may already be released.
+          }
+        }
+
+        if (!container) {
+          return;
+        }
+
+        container.style.scrollSnapType =
+          "x mandatory";
+
+        const nearest =
+          findClosestCardIndex();
+
+        scrollToCard(
+          nearest,
+          "smooth"
+        );
+
+        setActiveIndex(nearest);
+
+        window.setTimeout(() => {
+          recenterIfNeeded();
+        }, 700);
+      },
+      [
+        findClosestCardIndex,
+        recenterIfNeeded,
+        scrollToCard,
+        setActiveIndex,
+      ]
+    );
+
+  /*
+   * ------------------------------------------------------------
+   * POINTER CANCEL
+   * ------------------------------------------------------------
+   */
+
+  const handlePointerCancel =
+    useCallback(
+      (
+        event: React.PointerEvent<HTMLDivElement>
+      ) => {
+        handlePointerUp(event);
+      },
+      [handlePointerUp]
+    );
+
+  /*
+   * ------------------------------------------------------------
+   * INITIAL POSITION
+   * ------------------------------------------------------------
+   */
 
   useEffect(() => {
     const container =
       containerRef.current;
 
-    if (
-      !container ||
-      totalServices === 0
-    ) {
+    if (!container) {
       return;
     }
 
     const initialIndex =
-      totalServices *
-      MIDDLE_COPY;
+      getNormalizedIndex(
+        0,
+        totalServices
+      );
 
-    const frame =
-      window.requestAnimationFrame(() => {
-        container.style.scrollBehavior =
-          'auto';
-
-        container.style.scrollSnapType =
-          'none';
-
+    const timer =
+      window.setTimeout(() => {
         scrollToCard(
           initialIndex,
-          'auto'
+          "auto"
         );
 
         setActiveIndex(
           initialIndex
         );
+      }, 50);
 
-        window.requestAnimationFrame(() => {
-          container.style.scrollSnapType =
-            'x mandatory';
-
-          container.style.scrollBehavior =
-            'smooth';
-        });
-      });
-
-    return () =>
-      window.cancelAnimationFrame(
-        frame
-      );
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [
+    getNormalizedIndex,
     scrollToCard,
     setActiveIndex,
     totalServices,
   ]);
 
-  useEffect(() => {
-    const container =
-      containerRef.current;
-
-    if (!container) return;
-
-    const handleScrollEnd = () => {
-      recenterIfNeeded();
-    };
-
-    container.addEventListener(
-      'scrollend',
-      handleScrollEnd
-    );
-
-    return () => {
-      container.removeEventListener(
-        'scrollend',
-        handleScrollEnd
-      );
-    };
-  }, [recenterIfNeeded]);
+  /*
+   * ------------------------------------------------------------
+   * RESIZE
+   *
+   * FIX:
+   * Only react when WIDTH actually changes.
+   *
+   * Mobile browsers can fire resize events when the
+   * address bar expands/collapses. Those events can change
+   * height but not width. Ignoring them prevents the
+   * carousel from being repositioned while scrolling.
+   * ------------------------------------------------------------
+   */
 
   useEffect(() => {
-    const handleKeyDown = (
-      e: KeyboardEvent
-    ) => {
-      if (
-        e.key === 'ArrowLeft'
-      ) {
-        handlePrev();
-      }
+    lastViewportWidthRef.current =
+      window.innerWidth;
+
+    const handleResize = () => {
+      const currentWidth =
+        window.innerWidth;
 
       if (
-        e.key === 'ArrowRight'
+        currentWidth ===
+        lastViewportWidthRef.current
       ) {
-        handleNext();
+        return;
       }
+
+      lastViewportWidthRef.current =
+        currentWidth;
+
+      const container =
+        containerRef.current;
+
+      if (!container) {
+        return;
+      }
+
+      const index =
+        currentIndexRef.current;
+
+      window.requestAnimationFrame(() => {
+        scrollToCard(
+          index,
+          "auto"
+        );
+      });
     };
 
     window.addEventListener(
-      'keydown',
-      handleKeyDown
+      "resize",
+      handleResize
     );
 
     return () => {
       window.removeEventListener(
-        'keydown',
-        handleKeyDown
+        "resize",
+        handleResize
       );
-    };
-  }, [
-    handleNext,
-    handlePrev,
-  ]);
 
-  useEffect(() => {
-    return () => {
       if (
         rafRef.current !== null
       ) {
@@ -454,252 +815,304 @@ export const ServicesCarousel: React.FC = () => {
       }
 
       if (
-        scrollTimeoutRef.current !==
+        scrollAnimationRef.current !==
+        null
+      ) {
+        window.cancelAnimationFrame(
+          scrollAnimationRef.current
+        );
+      }
+
+      if (
+        scrollStopTimerRef.current !==
         null
       ) {
         window.clearTimeout(
-          scrollTimeoutRef.current
+          scrollStopTimerRef.current
         );
       }
     };
-  }, []);
+  }, [scrollToCard]);
+
+  /*
+   * ------------------------------------------------------------
+   * NAVIGATION BUTTONS
+   * ------------------------------------------------------------
+   */
 
   const renderNavigationButtons = (
-    <Stack
-      direction="row"
-      spacing={1.5}
-      alignItems="center"
+    <Box
+      sx={{
+        display: "flex",
+        gap: {
+          xs: "10px",
+          sm: "12px",
+          md: "14px",
+        },
+      }}
     >
       <IconButton
-        aria-label="previous service"
-        onClick={handlePrev}
+        onClick={handlePrevious}
+        aria-label="Previous service"
         sx={{
           width: {
-            xs: 42,
-            md: 48,
+            xs: "36px",
+            sm: "38px",
+            md: "42px",
           },
+
           height: {
-            xs: 42,
-            md: 48,
+            xs: "36px",
+            sm: "38px",
+            md: "42px",
           },
-          backgroundColor: '#FFFFFF',
-          color: '#000000',
-          borderRadius: '12px',
-          boxShadow:
-            '0 4px 12px rgba(0,0,0,0.3)',
-          '&:hover': {
-            backgroundColor: '#E2E8F0',
+
+          borderRadius: "10px",
+
+          backgroundColor:
+            "#FFFFFF",
+
+          color: "#111111",
+
+          flexShrink: 0,
+
+          "&:hover": {
+            backgroundColor:
+              "#F2F2F2",
           },
         }}
       >
         <ArrowBackIosNewIcon
-          fontSize="small"
+          sx={{
+            fontSize: {
+              xs: "18px",
+              md: "20px",
+            },
+          }}
         />
       </IconButton>
 
       <IconButton
-        aria-label="next service"
         onClick={handleNext}
+        aria-label="Next service"
         sx={{
           width: {
-            xs: 42,
-            md: 48,
+            xs: "36px",
+            sm: "38px",
+            md: "42px",
           },
+
           height: {
-            xs: 42,
-            md: 48,
+            xs: "36px",
+            sm: "38px",
+            md: "42px",
           },
-          backgroundColor: '#FFFFFF',
-          color: '#000000',
-          borderRadius: '12px',
-          boxShadow:
-            '0 4px 12px rgba(0,0,0,0.3)',
-          '&:hover': {
-            backgroundColor: '#E2E8F0',
+
+          borderRadius: "10px",
+
+          backgroundColor:
+            "#FFFFFF",
+
+          color: "#111111",
+
+          flexShrink: 0,
+
+          "&:hover": {
+            backgroundColor:
+              "#F2F2F2",
           },
         }}
       >
         <ArrowForwardIosIcon
-          fontSize="small"
+          sx={{
+            fontSize: {
+              xs: "18px",
+              md: "20px",
+            },
+          }}
         />
       </IconButton>
-    </Stack>
+    </Box>
   );
+
+  /*
+   * ============================================================
+   * MAIN UI
+   * ============================================================
+   */
 
   return (
     <Box
       id="services"
-      component="section"
       sx={{
-        width: '100%',
-
-        height: {
-          xs: 'auto',
-          lg: '100dvh',
+        width: "100%",
+        mt:{
+          xs:'30px'
         },
+        /*
+         * ========================================================
+         * STABLE VIEWPORT HEIGHT
+         * ========================================================
+         *
+         * 100vh is the fallback.
+         *
+         * 100svh is used where supported.
+         *
+         * IMPORTANT:
+         *
+         * Do NOT use 100dvh here.
+         *
+         * 100dvh changes whenever the mobile browser UI
+         * expands or collapses while the user scrolls.
+         *
+         * 100svh provides a stable viewport height.
+         */
 
-        minHeight: {
+height: {
+  xs: "85vh",
+  sm: "85vh",
+  md: "85vh",
+  lg: "85vh",
+},
+
+minHeight: {
+  xs: "85vh",
+  sm: "85vh",
+  md: "85vh",
+  lg: "85vh",
+},
+
+maxHeight: {
+  xs: "85vh",
+  sm: "85vh",
+  md: "85vh",
+  lg: "85vh",
+},
+
+"@supports (height: 100svh)": {
+  height: "85svh",
+  minHeight: "95svh",
+  maxHeight: "100svh",
+},
+
+        backgroundColor: "#FFFFFF",
+
+        overflow: "hidden",
+
+        boxSizing: "border-box",
+
+        px: {
+          xs: 0,
+          sm: 0,
+          md: 0,
           lg: 0,
         },
 
-        boxSizing: 'border-box',
-
-        backgroundColor: '#FFFFFF',
-
         py: {
-          xs: 3,
-          sm: 4,
-          md: 5,
-          lg: '12px',
-        },
-
-        overflow: {
-          xs: 'visible',
-          lg: 'hidden',
-        },
-
-        display: {
-          xs: 'block',
-          lg: 'flex',
-        },
-
-        flexDirection: {
-          lg: 'column',
+          xs: "8px",
+          sm: "10px",
+          md: "12px",
+          lg: "14px",
         },
       }}
     >
       <Container
-        maxWidth="xl"
+        maxWidth={false}
         sx={{
+          width: "100%",
+
+          height: "100%",
+
+          maxWidth: "1552px",
+
           px: {
-            xs: 2,
-            sm: 3,
-            md: 4,
-            lg: 3,
+            xs: "16px",
+            sm: "20px",
+            md: "24px",
+            lg: "32px",
           },
 
-          height: {
-            xs: 'auto',
-            lg: '100%',
-          },
+          mx: "auto",
 
-          minHeight: {
-            lg: 0,
-          },
-
-          boxSizing: 'border-box',
-
-          display: {
-            xs: 'block',
-            lg: 'flex',
-          },
-
-          flexDirection: {
-            lg: 'column',
-          },
+          boxSizing: "border-box",
         }}
       >
-        {/* BLACK MAIN CONTAINER */}
-
         <Box
           sx={{
-            width: '100%',
+            position: "relative",
 
-            height: {
-              xs: 'auto',
-              lg: '100%',
-            },
+            width: "100%",
 
-            minHeight: {
-              lg: 0,
-            },
+            height: "100%",
 
-            boxSizing: 'border-box',
+            minHeight: 0,
 
-            backgroundColor:
-              'rgba(10, 10, 10, 1)',
+            maxHeight: "100%",
+
+            backgroundColor: "#090909",
 
             borderRadius: {
-              xs: '24px',
-              sm: '28px',
-              md: '32px',
+              xs: "24px",
+              sm: "28px",
+              md: "32px",
+              lg: "36px",
             },
 
-            color: '#FFFFFF',
+            color: "#FFFFFF",
 
-            position: 'relative',
+            overflow: "hidden",
 
-            overflow: 'hidden',
+            boxSizing: "border-box",
 
-            boxShadow:
-              '0 20px 50px rgba(0, 0, 0, 0.25)',
+            display: "flex",
 
-            p: {
-              xs: 3,
-              sm: 3.5,
-              md: 4,
-              lg: '32px',
+            flexDirection: "column",
+
+            px: {
+              xs: "18px",
+              sm: "24px",
+              md: "32px",
+              lg: "40px",
             },
 
-            display: {
-              xs: 'block',
-              lg: 'flex',
-            },
-
-            flexDirection: {
-              lg: 'column',
+            py: {
+              xs: "16px",
+              sm: "20px",
+              md: "24px",
+              lg: "28px",
             },
           }}
         >
+          {/* ================================================== */}
           {/* HEADER */}
+          {/* ================================================== */}
 
           <Box
             sx={{
-              width: '100%',
+              position: "relative",
 
-              display: 'flex',
-
-              flexDirection: {
-                xs: 'column',
-                md: 'row',
-              },
-
-              justifyContent:
-                'space-between',
-
-              alignItems: {
-                xs: 'flex-start',
-                md: 'center',
-              },
-
-              gap: {
-                xs: 2,
-                md: 2,
-              },
-
-              mb: {
-                xs: 2.5,
-                sm: 3,
-                md: 4,
-                lg: '20px',
-              },
+              width: "100%",
 
               flexShrink: 0,
+
+              pr: {
+                xs: 0,
+                sm: 0,
+                md: "130px",
+                lg: "150px",
+              },
             }}
           >
-            {/* HEADER TEXT */}
-
             <Box
               sx={{
                 maxWidth: {
-                  xs: '100%',
-                  md: '650px',
-                  lg: '680px',
+                  xs: "100%",
+                  md: "650px",
+                  lg: "680px",
                 },
               }}
             >
               <Typography
-                variant="h2"
                 component="h2"
                 sx={{
                   fontFamily:
@@ -708,44 +1121,56 @@ export const ServicesCarousel: React.FC = () => {
                   fontWeight: 600,
 
                   fontSize: {
-                    xs: '26px',
-                    sm: '32px',
-                    md: '36px',
-                    lg: '36px',
+                    xs: "22px",
+                    sm: "26px",
                   },
 
-                  lineHeight: 1.18,
+                  lineHeight: 1.1,
 
-                  color: '#FFFFFF',
+                  letterSpacing:
+                    "-0.02em",
 
-                  mb: '10px',
+                  color: "#FFFFFF",
+          
+                  marginY: {
+                    xs:3,
+                    sm:0,
+                  },
                 }}
               >
                 Proactive physical security,
                 <br />
-                powered by AI.
+                powered by AI
               </Typography>
 
               <Typography
-                variant="body2"
+                component="p"
                 sx={{
+                  margin: 0,
+
+                  marginTop: {
+                    xs: "8px",
+                    sm: "10px",
+                    md: "12px",
+                  },
+
                   maxWidth: {
-                    xs: '100%',
-                    md: '620px',
-                    lg: '650px',
+                    xs: "100%",
+                    md: "600px",
+                    lg: "650px",
                   },
 
                   fontFamily:
-                    "'Sora', sans-serif",
+                    "'Manrope', sans-serif",
 
                   color:
-                    'rgba(255, 255, 255, 0.72)',
+                    "rgba(255,255,255,0.72)",
 
                   fontSize: {
-                    xs: '13px',
-                    sm: '14px',
-                    md: '15px',
-                    lg: '15px',
+                    xs: "11px",
+                    sm: "11px",
+                    md: "12px",
+                    lg: "14px",
                   },
 
                   fontWeight: 400,
@@ -755,295 +1180,420 @@ export const ServicesCarousel: React.FC = () => {
               >
                 Every variety follows its own
                 growing rhythm. Reserve your
-                batch
-                <br className="desktop-break" />
-                and we'll harvest it when it's
-                ready not when it's convenient.
+                batch and we'll harvest it when
+                it's ready not when it's
+                convenient.
               </Typography>
             </Box>
 
-            {/* DESKTOP NAVIGATION BUTTONS */}
+            {/* DESKTOP NAVIGATION */}
 
             <Box
               sx={{
                 display: {
-                  xs: 'none',
-                  md: 'flex',
+                  xs: "none",
+                  sm: "none",
+                  md: "flex",
                 },
 
-                flexShrink: 0,
+                position: "absolute",
+
+                right: 0,
+
+                bottom: 0,
               }}
             >
               {renderNavigationButtons}
             </Box>
           </Box>
 
+          {/* ================================================== */}
           {/* CAROUSEL */}
+          {/* ================================================== */}
 
           <Box
             ref={containerRef}
             onScroll={handleScroll}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUpOrLeave}
-            onMouseLeave={handleMouseUpOrLeave}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
             sx={{
-              width: '100%',
+              width: "100%",
 
-              flex: {
-                xs: 'none',
-                lg: 1,
-              },
+              /*
+               * The carousel takes all remaining
+               * vertical space.
+               */
 
-              minHeight: {
-                lg: 0,
-              },
+              flex: 1,
 
-              height: {
-                xs: 'auto',
-                lg: 'auto',
-              },
+              minHeight: 0,
 
-              display: 'flex',
+              height: 0,
 
-              alignItems: 'center',
+              display: "flex",
+
+              alignItems: "stretch",
 
               gap: {
-                xs: '16px',
-                md: '20px',
-                lg: '24px',
+                xs: 0,
+                sm: 0,
+                md: "28px",
+                lg: "32px",
               },
 
-              overflowX: 'auto',
+              overflowX: "auto",
 
-              overflowY: 'hidden',
+              overflowY: "hidden",
 
               scrollSnapType:
-                'x mandatory',
+                "x mandatory",
 
-              scrollBehavior:
-                'smooth',
+              scrollBehavior: "auto",
 
-              cursor: isDragging
-                ? 'grabbing'
-                : 'grab',
-
-              scrollbarWidth: 'none',
-
-              '&::-webkit-scrollbar': {
-                display: 'none',
+              cursor: {
+                xs: "default",
+                sm: "default",
+                md: isDragging
+                  ? "grabbing"
+                  : "grab",
+                lg: isDragging
+                  ? "grabbing"
+                  : "grab",
               },
 
-              boxSizing: 'border-box',
+              scrollbarWidth: "none",
 
-              py: {
-                xs: 2.5,
-                lg: '10px',
+              "&::-webkit-scrollbar": {
+                display: "none",
               },
 
-              flexShrink: 0,
+              WebkitOverflowScrolling:
+                "touch",
+
+              /*
+               * Preserve native mobile swipe.
+               */
+
+touchAction: {
+  xs: "pan-x pan-y",
+  sm: "pan-x pan-y",
+  md: "pan-x",
+  lg: "pan-x",
+},
+
+              boxSizing: "border-box",
+
+              position: "relative",
+
+              px: {
+                xs: 0,
+                sm: 0,
+                md: "8px",
+                lg: "8px",
+              },
+
+              pt: {
+                xs: "18px",
+                sm: "20px",
+                md: "24px",
+                lg: "26px",
+              },
+
+              pb: {
+                xs: "4px",
+                sm: "6px",
+                md: "8px",
+                lg: "8px",
+              },
+
+              mt: {
+                xs: "12px",
+                sm: "16px",
+                md: "20px",
+                lg: "22px",
+              },
+
+              userSelect: {
+                xs: "auto",
+                sm: "auto",
+                md: isDragging
+                  ? "none"
+                  : "auto",
+                lg: isDragging
+                  ? "none"
+                  : "auto",
+              },
             }}
           >
             {infiniteServicesData.map(
               (service, index) => (
                 <Box
-                  key={`${service.id || index}-${index}`}
+                  key={`${service.title}-${index}`}
                   sx={{
+                    /*
+                     * ==================================================
+                     * CARD WIDTH
+                     * ==================================================
+                     */
+
                     flex: {
-                      xs: '0 0 100%',
-                      lg: '0 0 calc(100% - 260px)',
+                      xs: "0 0 100%",
+                      sm: "0 0 100%",
+                      md: "0 0 calc(100% - 180px)",
+                      lg: "0 0 calc(100% - 350px)",
                     },
 
                     width: {
-                      xs: '100%',
-                      lg: 'calc(100% - 260px)',
+                      xs: "100%",
+                      sm: "100%",
+                      md: "calc(100% - 180px)",
+                      lg: "calc(100% - 350px)",
                     },
 
-                    height: {
-                      xs: 'auto',
-                      lg: 'calc(100% - 16px)',
+                    maxWidth: {
+                      xs: "100%",
+                      sm: "100%",
+                      md: "calc(100% - 180px)",
+                      lg: "calc(100% - 350px)",
                     },
 
-                    minHeight: {
-                      xs: 'auto',
-                      lg: 0,
-                    },
+                    minWidth: 0,
 
-                    maxHeight: {
-                      lg: 'calc(100% - 16px)',
-                    },
+                    /*
+                     * ==================================================
+                     * FIXED CARD HEIGHT
+                     * ==================================================
+                     *
+                     * The card now always fills the available
+                     * carousel height.
+                     *
+                     * Previously:
 
-                    display: 'grid',
+                     *
+                     * This could leave inconsistent vertical space
+                     * on different mobile viewport heights.
+                     */
+
+                    height: "100%",
+                    //  height :{
+                    //  xs: '85%',
+                    //   sm: '95%',
+                    //   md: '100%',
+                    //   },
+                    minHeight: 0,
+
+                    maxHeight: "100%",
+
+                    display: "grid",
 
                     gridTemplateColumns: {
-                      xs: '1fr',
-                      lg: 'minmax(0, 1fr) minmax(0, 1.08fr)',
+                      xs: "1fr",
+                      sm: "1fr",
+                      md: "1fr 1.08fr",
+                      lg: "minmax(0, 1fr) minmax(0, 1.08fr)",
+                    },
+
+                    gridTemplateRows: {
+                      xs: "minmax(0, 44%) minmax(0, 56%)",
+                      sm: "minmax(0, 46%) minmax(0, 54%)",
+                      md: "1fr",
+                      lg: "1fr",
                     },
 
                     gap: {
-                      xs: 3,
-                      md: 3,
-                      lg: '28px',
+                      xs: "12px",
+                      sm: "14px",
+                      md: "24px",
+                      lg: "28px",
                     },
 
-                    alignItems: 'center',
+                    alignItems: "stretch",
 
                     p: {
-                      xs: '14px',
-                      sm: '20px',
-                      lg: '12px',
+                      xs: "10px",
+                      sm: "12px",
+                      md: "14px",
+                      lg: "12px",
                     },
 
-                    borderRadius: '16px',
+                    borderRadius: {
+                      xs: "16px",
+                      sm: "18px",
+                      md: "16px",
+                      lg: "16px",
+                    },
 
                     border:
-                      '1px solid rgba(255, 255, 255, 0.08)',
+                      "1px solid rgba(255,255,255,0.14)",
 
                     backgroundColor:
-                      index === currentIndex
-                        ? 'rgba(255, 255, 255, 0.075)'
-                        : 'rgba(255, 255, 255, 0.02)',
+                      "rgba(18,18,18,0.72)",
 
-                    boxShadow:
-                      index === currentIndex
-                        ? '0 0 0 1px rgba(255, 255, 255, 0.12), 0 24px 55px rgba(0, 0, 0, 0.65), 0 0 35px rgba(255, 255, 255, 0.08)'
-                        : '0 20px 40px rgba(0, 0, 0, 0.45)',
+                    scrollSnapAlign: {
+                      xs: "center",
+                      sm: "center",
+                      md: "start",
+                      lg: "start",
+                    },
 
-                    filter:
-                      index === currentIndex
-                        ? 'brightness(1.12)'
-                        : 'brightness(0.58)',
+                    boxSizing: "border-box",
 
-                    transform:
-                      index === currentIndex
-                        ? 'scale(1.02)'
-                        : 'scale(1)',
+                    userSelect: {
+                      xs: "auto",
+                      sm: "auto",
+                      md: "none",
+                      lg: "none",
+                    },
 
-                    transformOrigin:
-                      'center center',
-
-                    opacity:
-                      index === currentIndex
-                        ? 1
-                        : 0.72,
-
-                    zIndex:
-                      index === currentIndex
-                        ? 2
-                        : 1,
-
-                    transition:
-                      'transform 450ms ease, filter 450ms ease, opacity 450ms ease, box-shadow 450ms ease, background-color 450ms ease',
-
-                    scrollSnapAlign:
-                      'start',
-
-                    boxSizing:
-                      'border-box',
-
-                    userSelect:
-                      'none',
-
-                    overflow:
-                      'hidden',
+                    overflow: "hidden",
 
                     flexShrink: 0,
+
+                    transition:
+                      "transform 450ms cubic-bezier(0.22,1,0.36,1), opacity 450ms ease",
                   }}
                 >
+                  {/* ================================================== */}
+                  {/* IMAGE */}
+                  {/* ================================================== */}
+
                   <Box
                     sx={{
-                      width: '100%',
+                      width: "100%",
 
-                      height: {
-                        xs: '300px',
-                        sm: '360px',
-                        lg: 'calc(100% - 24px)',
-                      },
+                      height: "100%",
 
                       minHeight: 0,
 
-                      borderRadius: '16px',
+                      maxHeight: "100%",
 
-                      overflow: 'hidden',
+                      borderRadius: {
+                        xs: "14px",
+                        sm: "14px",
+                        md: "16px",
+                        lg: "16px",
+                      },
 
-                      display: 'flex',
+                      overflow: "hidden",
 
-                      alignItems:
-                        'center',
+                      display: "flex",
 
-                      justifyContent:
-                        'center',
+                      alignItems: "center",
 
-                      boxSizing:
-                        'border-box',
+                      justifyContent: "center",
+
+                      boxSizing: "border-box",
+
+                      flexShrink: 0,
                     }}
                   >
-                    <Box
-                      component="img"
-                      src={service.image}
-                      alt={service.title}
-                      draggable={false}
-                      sx={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        display: 'block',
-                        borderRadius: '16px',
-                        pointerEvents: 'none',
-                        transition:
-                          'filter 450ms ease',
-                      }}
-                    />
+<Box
+  component="img"
+  src={service.image}
+  alt={service.title}
+  draggable={false}
+  sx={{
+    width: "100%",
+
+    height: "100%",
+
+    objectFit: "cover",
+
+    objectPosition: "center",
+
+    display: "block",
+
+    borderRadius: {
+      xs: "14px",
+      sm: "14px",
+      md: "16px",
+      lg: "16px",
+    },
+
+    /*
+     * Prevent the image itself from becoming
+     * the target of mobile drag interactions.
+     * This allows the user's touch gesture to
+     * pass through to the carousel/page.
+     */
+    pointerEvents: "none",
+
+    userSelect: "none",
+
+    WebkitUserDrag: "none",
+
+    WebkitTouchCallout: "none",
+  }}
+/>
                   </Box>
                   <Box
                     sx={{
-                      width: '100%',
+                      width: "100%",
 
                       minWidth: 0,
 
-                      height: {
-                        lg: 'auto',
-                      },
-
                       minHeight: 0,
 
-                      display: 'flex',
+                      height: "100%",
+
+                      display: "flex",
 
                       flexDirection:
-                        'column',
+                        "column",
 
                       justifyContent:
-                        'center',
+                        "flex-start",
 
-                      gap: {
-                        xs: '18px',
-                        lg: '10px',
+                      boxSizing: "border-box",
+
+                      /*
+                       * Content scrolls internally on short screens.
+                       */
+
+                      overflowY: "auto",
+
+                      overflowX: "hidden",
+
+                      scrollbarWidth: "none",
+
+                      "&::-webkit-scrollbar": {
+                        display: "none",
                       },
 
-                      overflow:
-                        'visible',
-
-                      boxSizing:
-                        'border-box',
+                      pr: {
+                        xs: "2px",
+                        sm: "2px",
+                        md: "4px",
+                        lg: "4px",
+                      },
                     }}
                   >
+                    {/* ================================================== */}
+                    {/* TITLE + DESCRIPTION */}
+                    {/* ================================================== */}
+
                     <Box
                       sx={{
-                        display: 'flex',
+                        display: "flex",
 
                         flexDirection:
-                          'column',
+                          "column",
 
                         gap: {
-                          xs: '10px',
-                          lg: '8px',
+                          xs: "6px",
+                          sm: "8px",
+                          md: "10px",
+                          lg: "10px",
                         },
 
                         flexShrink: 0,
+
+                        width: "100%",
                       }}
                     >
                       <Typography
-                        variant="h3"
                         component="h3"
                         sx={{
                           fontFamily:
@@ -1052,82 +1602,132 @@ export const ServicesCarousel: React.FC = () => {
                           fontWeight: 600,
 
                           fontSize: {
-                            xs: '24px',
-                            sm: '28px',
-                            md: '32px',
-                            lg: '30px',
+                            xs: "clamp(20px, 5vw, 21px)",
+                            sm: "clamp(21px, 3vw, 22px)",
+                            md: "clamp(21px, 2vw, 22px)",
+                            lg: "clamp(22px, 1.2vw, 24px)",
                           },
 
-                          color: '#FFFFFF',
+                          lineHeight: 1.12,
 
-                          lineHeight: 1.1,
+                          letterSpacing:
+                            "-0.02em",
+
+                          color: "#FFFFFF",
 
                           margin: 0,
+
+                          width: "100%",
+
+                          whiteSpace: "normal",
+
+                          overflowWrap:
+                            "break-word",
                         }}
                       >
                         {service.title}
                       </Typography>
 
                       <Typography
-                        variant="body2"
+                        component="p"
                         sx={{
                           fontFamily:
                             "'Manrope', sans-serif",
 
                           color:
-                            'rgba(255, 255, 255, 0.72)',
+                            "rgba(255,255,255,0.70)",
 
                           fontSize: {
-                            xs: '13px',
-                            md: '14px',
-                            lg: '13px',
+                            xs: "clamp(10px, 2.8vw, 12px)",
+                            sm: "clamp(10.5px, 2vw, 12px)",
+                            md: "11px",
+                            lg: "11px",
                           },
+
+                          fontWeight: 400,
 
                           lineHeight: 1.4,
 
                           margin: 0,
 
-                          display:
-                            '-webkit-box',
+                          maxWidth: "100%",
 
-                          WebkitLineClamp: 3,
+                          display:
+                            "-webkit-box",
+
+                          WebkitLineClamp: {
+                            xs: 4,
+                            sm: 4,
+                            md: 5,
+                            lg: 5,
+                          },
 
                           WebkitBoxOrient:
-                            'vertical',
+                            "vertical",
 
-                          overflow:
-                            'hidden',
+                          overflow: "hidden",
+
+                          textOverflow:
+                            "ellipsis",
                         }}
                       >
                         {service.description}
                       </Typography>
                     </Box>
 
-                    {/* CAPABILITIES */}
+                    {/* ================================================== */}
+                    {/* CAPABILITY PILLS */}
+                    {/* ================================================== */}
 
                     <Box
                       sx={{
-                        display: 'flex',
+                        display: "flex",
 
-                        flexWrap: 'wrap',
+                        flexWrap: "wrap",
 
-                        gap: {
-                          xs: '8px',
-                          lg: '6px',
-                        },
+                        alignContent:
+                          "flex-start",
 
-                        width: '100%',
+                        alignItems:
+                          "flex-start",
+
+                        width: "100%",
 
                         minWidth: 0,
 
-                        maxHeight:
-                          'none',
+                        columnGap: {
+                          xs: "6px",
+                          sm: "7px",
+                          md: "9px",
+                          lg: "10px",
+                        },
 
-                        overflow:
-                          'visible',
+                        rowGap: {
+                          xs: "6px",
+                          sm: "7px",
+                          md: "9px",
+                          lg: "10px",
+                        },
 
-                        alignContent:
-                          'flex-start',
+                        marginTop: {
+                          xs: "12px",
+                          sm: "13px",
+                          md: "15px",
+                          lg: "16px",
+                        },
+
+                        flexShrink: 0,
+
+                        overflow: "visible",
+
+                        boxSizing: "border-box",
+
+                        pb: {
+                          xs: "4px",
+                          sm: "4px",
+                          md: "6px",
+                          lg: "6px",
+                        },
                       }}
                     >
                       {service.capabilities?.map(
@@ -1139,86 +1739,102 @@ export const ServicesCarousel: React.FC = () => {
                             key={idx}
                             sx={{
                               minHeight: {
-                                xs: '34px',
-                                lg: '30px',
+                                xs: "28px",
+                                sm: "30px",
+                                md: "32px",
+                                lg: "34px",
                               },
 
-                              height: {
-                                lg: '30px',
-                              },
+                              height: "auto",
 
-                              width:
-                                'fit-content',
+                              width: "fit-content",
 
-                              maxWidth:
-                                '100%',
+                              maxWidth: "100%",
 
                               backgroundColor:
-                                'rgba(255, 255, 255, 0.02)',
+                                "transparent",
 
                               border:
-                                '1px solid rgba(255, 255, 255, 0.12)',
+                                "1px solid rgba(255,255,255,0.32)",
 
                               borderRadius:
-                                '46px',
+                                "999px",
 
                               px: {
-                                xs: '16px',
-                                lg: '14px',
+                                xs: "9px",
+                                sm: "10px",
+                                md: "12px",
+                                lg: "13px",
+                              },
+
+                              py: {
+                                xs: "5px",
+                                sm: "5px",
+                                md: "6px",
+                                lg: "6px",
                               },
 
                               display:
-                                'inline-flex',
+                                "inline-flex",
 
                               alignItems:
-                                'center',
+                                "center",
 
                               justifyContent:
-                                'center',
+                                "center",
 
                               boxSizing:
-                                'border-box',
-
-                              transition:
-                                'all 0.2s ease',
+                                "border-box",
 
                               flexShrink: 0,
 
-                              '&:hover': {
+                              transition:
+                                "background-color 0.25s ease, border-color 0.25s ease",
+
+                              cursor: "default",
+
+                              "&:hover": {
                                 backgroundColor:
-                                  'rgba(255, 255, 255, 0.12)',
+                                  "rgba(255,255,255,0.08)",
 
                                 borderColor:
-                                  'rgba(255, 255, 255, 0.3)',
-
-                                transform:
-                                  'translateY(-2px)',
+                                  "rgba(255,255,255,0.55)",
                               },
                             }}
                           >
                             <Typography
-                              variant="body2"
+                              component="span"
                               sx={{
                                 fontFamily:
-                                  'Manrope, sans-serif',
+                                  "'Manrope', sans-serif",
 
-                                fontWeight: 700,
+                                fontWeight: 500,
 
                                 fontSize: {
-                                  xs: '10px',
-                                  lg: '10px',
+                                  xs: "8.5px",
+                                  sm: "9px",
+                                  md: "9.5px",
+                                  lg: "10px",
                                 },
 
-                                lineHeight: 1,
+                                lineHeight: 1.2,
 
-                                color:
-                                  '#FFFFFF',
+                                color: "#FFFFFF",
 
                                 textAlign:
-                                  'center',
+                                  "center",
 
                                 whiteSpace:
-                                  'nowrap',
+                                  "nowrap",
+
+                                overflow:
+                                  "hidden",
+
+                                textOverflow:
+                                  "ellipsis",
+
+                                maxWidth:
+                                  "100%",
                               }}
                             >
                               {pill}
@@ -1233,23 +1849,26 @@ export const ServicesCarousel: React.FC = () => {
             )}
           </Box>
 
-          {/* MOBILE NAVIGATION BUTTONS */}
+          {/* ================================================== */}
+          {/* MOBILE NAVIGATION */}
+          {/* ================================================== */}
 
           <Box
             sx={{
               display: {
-                xs: 'flex',
-                md: 'none',
+                xs: "flex",
+                sm: "flex",
+                md: "none",
               },
 
-              justifyContent:
-                'center',
+              justifyContent: "center",
 
-              width: '100%',
+              width: "100%",
 
-              mt: 2,
-
-              mb: 0.5,
+              mt: {
+                xs: "10px",
+                sm: "12px",
+              },
 
               flexShrink: 0,
             }}
@@ -1262,4 +1881,4 @@ export const ServicesCarousel: React.FC = () => {
   );
 };
 
-export default ServicesCarousel;    
+export default ServicesCarousel;

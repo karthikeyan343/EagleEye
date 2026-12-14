@@ -28,57 +28,14 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenQuote,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  /*
-   * ---------------------------------------------------------
-   * NAVBAR STATES
-   * ---------------------------------------------------------
-   *
-   * isScrolled
-   *   false -> original/top navbar appearance
-   *   true  -> gray floating appearance
-   *
-   * isHidden
-   *   false -> visible
-   *   true  -> hidden while scrolling down
-   */
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
-
-  /*
-   * Keep previous scroll position without causing
-   * the scroll listener to be recreated.
-   */
   const lastScrollY = useRef(0);
 
-  /*
-   * ---------------------------------------------------------
-   * SCROLL DETECTION
-   * ---------------------------------------------------------
-   *
-   * TOP:
-   *   Original navbar state.
-   *
-   * AFTER 80px:
-   *   Gray navbar state.
-   *
-   * SCROLL DOWN:
-   *   Hide navbar.
-   *
-   * SCROLL UP:
-   *   Show navbar.
-   */
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
 
-      /*
-       * -------------------------------------------------------
-       * TOP OF PAGE
-       * -------------------------------------------------------
-       *
-       * Always restore the original navbar state.
-       */
       if (currentScrollY <= 80) {
         setIsScrolled(false);
         setIsHidden(false);
@@ -87,41 +44,19 @@ export const Header: React.FC<HeaderProps> = ({
         return;
       }
 
-      /*
-       * -------------------------------------------------------
-       * SCROLLED STATE
-       * -------------------------------------------------------
-       */
       setIsScrolled(true);
 
-      /*
-       * Difference between current and previous position.
-       */
       const difference =
         currentScrollY - lastScrollY.current;
 
-      /*
-       * Ignore very small movements.
-       * This prevents navbar flickering.
-       */
       if (Math.abs(difference) < 5) {
         return;
       }
 
-      /*
-       * -------------------------------------------------------
-       * SCROLL DOWN
-       * -------------------------------------------------------
-       */
       if (currentScrollY > lastScrollY.current) {
         setIsHidden(true);
       }
 
-      /*
-       * -------------------------------------------------------
-       * SCROLL UP
-       * -------------------------------------------------------
-       */
       if (currentScrollY < lastScrollY.current) {
         setIsHidden(false);
       }
@@ -129,9 +64,6 @@ export const Header: React.FC<HeaderProps> = ({
       lastScrollY.current = currentScrollY;
     };
 
-    /*
-     * Initial state.
-     */
     lastScrollY.current = window.scrollY;
 
     handleScroll();
@@ -145,30 +77,16 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, []);
 
-  /*
-   * Phones use drawer.
-   * Tablets and desktop use normal navigation.
-   */
   const isMobile = useMediaQuery(
     "(max-width: 599px)"
   );
 
   const navLinks = navigationLinks;
 
-  /*
-   * ---------------------------------------------------------
-   * MOBILE DRAWER
-   * ---------------------------------------------------------
-   */
   const handleDrawerToggle = () => {
     setMobileOpen((previous) => !previous);
   };
 
-  /*
-   * ---------------------------------------------------------
-   * NAVIGATION
-   * ---------------------------------------------------------
-   */
   const handleNavClick = (href: string) => {
     setMobileOpen(false);
 
@@ -184,29 +102,17 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      {/* =====================================================
-          MAIN NAVBAR
-          ===================================================== */}
-
       <Box
         component="header"
         sx={{
-          /*
-           * ---------------------------------------------------
-           * POSITION
-           * ---------------------------------------------------
-           *
-           * THESE ARE YOUR BASE VALUES.
-           *
-           * Do not change these when scrolling.
-           */
+
           position: "fixed",
 
           top: {
-            xs: 26,
-            sm: 26,
-            md: 40,
-            lg: 45,
+            xs: isScrolled ? 10 : 26,
+            sm: isScrolled ? 10 : 26,
+            md: isScrolled ? 15 : 40,
+            lg: isScrolled ? 15 : 45,
           },
 
           left: 0,
@@ -217,15 +123,12 @@ export const Header: React.FC<HeaderProps> = ({
           display: "flex",
           justifyContent: "center",
 
-          /*
-           * Your BASE horizontal padding values.
-           */
-px: {
-  xs: isScrolled ? 3 : 4,
-  sm: isScrolled ? 2 : 4,
-  md: isScrolled ? 10 : 9,
-  lg: isScrolled ? 5 : 7,
-},
+          px: {
+            xs: isScrolled ? 3 : 4,
+            sm: isScrolled ? 2 : 3,
+            md: isScrolled ? 10 : 9,
+            lg: isScrolled ? 5 : 7,
+          },
 
           pointerEvents: isHidden
             ? "none"
@@ -233,14 +136,6 @@ px: {
 
           zIndex: 1200,
 
-          /*
-           * ---------------------------------------------------
-           * HIDE / SHOW
-           * ---------------------------------------------------
-           *
-           * The navbar moves upward when hidden.
-           * Its top position itself never changes.
-           */
           transform: isHidden
             ? "translateY(-150%)"
             : "translateY(0)",
@@ -250,26 +145,10 @@ px: {
           transition:
             "transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), " +
             "opacity 0.25s ease",
-
-          /*
-           * ---------------------------------------------------
-           * IMPORTANT
-           * ---------------------------------------------------
-           *
-           * We intentionally do NOT animate top.
-           *
-           * This prevents the navbar from jumping between
-           * different vertical positions.
-           */
         }}
       >
         <Box
           sx={{
-            /*
-             * -------------------------------------------------
-             * MAIN NAVBAR WIDTH
-             * -------------------------------------------------
-             */
             width: "100%",
 
             maxWidth: {
@@ -279,16 +158,10 @@ px: {
               lg: "1500px",
             },
 
-            /*
-             * -------------------------------------------------
-             * HEIGHT
-             * -------------------------------------------------
-             */
             height: {
-              xs: "65px",
-              sm: "68px",
-              md: "70px",
-              lg: "72px",
+              xs: "58px",
+              sm: "60px",
+              md: "65px",
             },
 
             boxSizing: "border-box",
@@ -296,84 +169,36 @@ px: {
             display: "flex",
             alignItems: "center",
 
-            /*
-             * -------------------------------------------------
-             * INTERNAL PADDING
-             * -------------------------------------------------
-             *
-             * When at the TOP:
-             *
-             * md = 20px
-             * lg = 28px
-             *
-             * When SCROLLED:
-             *
-             * md = 28px
-             * lg = 36px
-             *
-             * This gives the navbar more breathing room after
-             * scrolling.
-             */
             px: {
               xs: "12px",
               sm: "16px",
               md: isScrolled ? "28px" : "20px",
-              lg: isScrolled ? "56px" : "38px",
             },
 
             borderRadius: {
               xs: "10px",
               sm: "11px",
               md: "13px",
-              lg: "16px",
+              lg: "14px",
             },
 
-            /*
-             * -------------------------------------------------
-             * BACKGROUND
-             * -------------------------------------------------
-             *
-             * INITIAL:
-             *   transparent glass
-             *
-             * SCROLLED:
-             *   gray/dark gray glass
-             */
             backgroundColor: isScrolled
               ? "rgba(10, 20, 34, 0.92)"
               : "rgba(10, 20, 34, 0.42)",
 
-            /*
-             * -------------------------------------------------
-             * BORDER
-             * -------------------------------------------------
-             */
             border: isScrolled
               ? "1px solid rgba(128, 128, 128, 0.30)"
               : "1px solid rgba(12, 11, 11, 0.2)",
 
-            /*
-             * -------------------------------------------------
-             * GLASS EFFECT
-             * -------------------------------------------------
-             */
             backdropFilter: "blur(14px)",
 
             WebkitBackdropFilter:
               "blur(14px)",
 
-            /*
-             * -------------------------------------------------
-             * SHADOW
-             * -------------------------------------------------
-             */
             boxShadow: isScrolled
               ? "0 10px 30px rgba(0,0,0,0.20)"
               : "none",
 
-            /*
-             * Smooth visual transition when scrolling.
-             */
             transition:
               "background-color 0.35s ease, " +
               "border-color 0.35s ease, " +
@@ -381,10 +206,6 @@ px: {
               "padding 0.35s ease",
           }}
         >
-          {/* =================================================
-              LOGO
-              ================================================= */}
-
           <Box
             component="a"
             href="#hero"
@@ -429,11 +250,6 @@ px: {
               }}
             />
           </Box>
-
-          {/* =================================================
-              DESKTOP / TABLET NAVIGATION
-              ================================================= */}
-
           {!isMobile && (
             <Box
               component="nav"
@@ -474,9 +290,9 @@ px: {
                       "'Manrope', sans-serif",
 
                     fontSize: {
-                      sm: "11px",
-                      md: "13px",
-                      lg: "15px",
+                      sm: "10px",
+                      md: "12px",
+                      lg: "14px",
                       xl: "16px",
                     },
 
@@ -504,10 +320,6 @@ px: {
             </Box>
           )}
 
-          {/* =================================================
-              GET QUOTE / MOBILE MENU
-              ================================================= */}
-
           <Box
             sx={{
               marginLeft: isMobile
@@ -520,10 +332,6 @@ px: {
               alignItems: "center",
             }}
           >
-            {/* =================================================
-                DESKTOP GET QUOTE
-                ================================================= */}
-
             {!isMobile && (
               <Button
                 onClick={onOpenQuote}
@@ -536,8 +344,8 @@ px: {
 
                   height: {
                     sm: "34px",
-                    md: "40px",
-                    lg: "46px",
+                    md: "38px",
+                    lg: "40px",
                   },
 
                   minWidth: 0,
@@ -551,7 +359,6 @@ px: {
                   borderRadius: {
                     sm: "9px",
                     md: "10px",
-                    lg: "12px",
                   },
 
                   backgroundColor: "#FFFFFF",
@@ -585,10 +392,6 @@ px: {
               </Button>
             )}
 
-            {/* =================================================
-                MOBILE MENU
-                ================================================= */}
-
             {isMobile && (
               <IconButton
                 onClick={handleDrawerToggle}
@@ -608,10 +411,6 @@ px: {
           </Box>
         </Box>
       </Box>
-
-      {/* =====================================================
-          MOBILE DRAWER
-          ===================================================== */}
 
       <Drawer
         anchor="right"
@@ -635,9 +434,6 @@ px: {
           },
         }}
       >
-        {/* =================================================
-            DRAWER HEADER
-            ================================================= */}
 
         <Box
           sx={{
@@ -670,10 +466,6 @@ px: {
             <CloseIcon />
           </IconButton>
         </Box>
-
-        {/* =================================================
-            MOBILE NAVIGATION LINKS
-            ================================================= */}
 
         <List sx={{ p: 0 }}>
           {navLinks.map((link) => (
@@ -718,10 +510,6 @@ px: {
             </ListItem>
           ))}
         </List>
-
-        {/* =================================================
-            MOBILE GET QUOTE
-            ================================================= */}
 
         <Box sx={{ mt: 4 }}>
           <Button

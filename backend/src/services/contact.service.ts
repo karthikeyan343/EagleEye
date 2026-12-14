@@ -1,21 +1,40 @@
-import Contact, { IContact } from '../models/Contact';
-import { CreateContactDto } from '../dtos/contact.dto';
+import { sendEmail } from './email.service';
 
 export class ContactService {
-  async createContact(data: CreateContactDto): Promise<IContact> {
-    const contact = await Contact.create({
-      name: data.name,
-      email: data.email,
-      phone: data.phone || '',
-      message: data.message,
-    });
-    return contact;
-  }
+  async sendContactEmail(data: {
+    name: string;
+    email: string;
+    phone?: string;
+    message: string;
+  }): Promise<void> {
+    console.log(
+      'ContactService: preparing contact email'
+    );
 
-  async getAllContacts(): Promise<IContact[]> {
-    return Contact.find().sort({ createdAt: -1 });
+    await sendEmail({
+      subject: `New Contact Request - ${data.name}`,
+
+      text: `
+New Contact Request - EagleEye Solution
+
+Name: ${data.name}
+Email: ${data.email}
+Phone: ${data.phone || 'Not provided'}
+
+Message:
+${data.message}
+
+Submitted At: ${new Date().toLocaleString()}
+      `,
+    });
+
+    console.log(
+      'ContactService: contact email sent successfully'
+    );
   }
 }
 
-export const contactService = new ContactService();
+export const contactService =
+  new ContactService();
+
 export default contactService;

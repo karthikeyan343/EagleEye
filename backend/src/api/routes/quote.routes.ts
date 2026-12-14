@@ -5,6 +5,7 @@ import { validateQuote } from '../middleware/validate';
 const router = Router();
 
 router.post('/quote', validateQuote, (req, res) => {
+   console.log("🔥 quoteRoutes: POST /quote reached");
   quoteController.submitQuote(req, res);
 });
 

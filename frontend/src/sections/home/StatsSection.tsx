@@ -9,7 +9,6 @@ export const StatsSection: React.FC = () => {
       sx={{
         width: '100%',
         backgroundColor: '#FFFFFF',
-        py: { xs: 4, md: '28px' },
         display: 'flex',
         justifyContent: 'center',
       }}
@@ -33,7 +32,6 @@ export const StatsSection: React.FC = () => {
             borderRadius: '24px',
             overflow: 'hidden',
             backgroundColor: '#FFFFFF',
-            boxShadow: '0px 12px 40px rgba(0, 0, 0, 0.08)',
           }}
         >
           {/* Left Block — Mission & 2023 FOUNDED */}
@@ -54,7 +52,7 @@ export const StatsSection: React.FC = () => {
               variant="body1"
               sx={{
                 fontFamily: "'Manrope', sans-serif",
-                fontSize: { xs: '13.5px', sm: '14.5px' },
+                fontSize: { xs: '13px', sm: '14px' },
                 lineHeight: 1.5,
                 color: '#536a89',
                 margin: 0,
@@ -70,7 +68,7 @@ export const StatsSection: React.FC = () => {
                 sx={{
                   fontFamily: "'Trueno', 'Plus Jakarta Sans', sans-serif",
                   fontWeight: 800,
-                  fontSize: { xs: '54px', sm: '72px', md: '84px' },
+                  fontSize: { xs: '44px', sm: '52px', md: '64px' },
                   lineHeight: '100%',
                   color: '#0052FF',
                   letterSpacing: '-0.03em',
@@ -84,7 +82,7 @@ export const StatsSection: React.FC = () => {
                 sx={{
                   fontFamily: "'Trueno', 'Plus Jakarta Sans', 'Manrope', sans-serif",
                   fontWeight: 700,
-                  fontSize: { xs: '20px', sm: '24px' },
+                  fontSize: { xs: '18px', sm: '20px' },
                   color: '#3B82F6',
                   mt: 1,
                   margin: 0,
@@ -129,7 +127,7 @@ export const StatsSection: React.FC = () => {
                       sx={{
                         fontFamily: "'Trueno', 'Plus Jakarta Sans', sans-serif",
                         fontWeight: 700,
-                        fontSize: { xs: '38px', sm: '48px', md: '64px' },
+                        fontSize: { xs: '38px', sm: '42px', md: '54px' },
                         lineHeight: 1.1,
                         color: '#334155',
                         mb: 1.5,
@@ -143,7 +141,7 @@ export const StatsSection: React.FC = () => {
                       sx={{
                         fontFamily: "'Manrope', sans-serif",
                         fontWeight: 500,
-                        fontSize: { xs: '13.5px', sm: '15.5px' },
+                        fontSize: { xs: '13px', sm: '15px' },
                         color: '#64748B',
                         margin: 0,
                       }}

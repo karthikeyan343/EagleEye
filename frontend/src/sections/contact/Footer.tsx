@@ -5,7 +5,7 @@ import {
   Typography,
   Link as MuiLink,
 } from '@mui/material';
-
+import CallMadeRoundedIcon from '@mui/icons-material/CallMadeRounded';
 import Logo from '../../assets/images/common/image360.png';
 
 export const Footer: React.FC = () => {
@@ -15,9 +15,20 @@ export const Footer: React.FC = () => {
       sx={{
         backgroundColor: '#000000',
         color: '#FFFFFF',
-        pt: { xs: 6, md: 8 },
-        pb: 4,
+        pt: { xs: 2, md: 3.2 },
+        pb: { xs: 2, md: 3 },
         overflow: 'hidden',
+            borderRadius: {
+              xs: "20px",
+              sm: "26px",
+              md: "28px",
+              lg: "30px",
+            },
+        m: {
+      xs: 1.5,
+      sm: 2.5,
+      md: 3,
+    },
       }}
     >
       <Container
@@ -55,8 +66,8 @@ export const Footer: React.FC = () => {
               alignItems: 'center',
               height: {
                 xs: '40px',
-                sm: '48px',
-                md: '64px',
+                sm: '45px',
+                md: '60px',
               },
               textDecoration: 'none',
             }}
@@ -66,12 +77,12 @@ export const Footer: React.FC = () => {
               src={Logo}
               alt="Eagle Eye Solution Logo"
               sx={{
-                height: '100%',
+                height: '95%',
                 width: 'auto',
                 maxWidth: {
-                  xs: '200px',
-                  sm: '280px',
-                  md: '360px',
+                  xs: '180px',
+                  sm: '260px',
+                  md: '320px',
                 },
                 objectFit: 'contain',
               }}
@@ -86,9 +97,8 @@ export const Footer: React.FC = () => {
                 "'Trueno', 'Plus Jakarta Sans', sans-serif",
               fontWeight: 600,
               fontSize: {
-                xs: '20px',
-                sm: '28px',
-                md: '36px',
+                xs: '16px',
+                sm: '22px',
               },
               lineHeight: 1.15,
               color: 'rgba(234, 234, 234, 1)',
@@ -112,9 +122,9 @@ export const Footer: React.FC = () => {
             borderRadius: '8px',
             overflow: 'hidden',
             mb: 4,
-            pt: { xs: 4, sm: 5, md: 6 },
-            pb: { xs: 2, sm: 2.5, md: 3 },
-            px: { xs: 2.5, sm: 4, md: 6 },
+            pt: { xs: 2, sm: 3, md: 3 },
+            pb: { xs: 2, sm: 3, md: 3 },
+            px: { xs: 2, sm: 3, md: 4 },
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -135,13 +145,13 @@ export const Footer: React.FC = () => {
 
     justifyItems: {
       xs: 'start',
-      sm: 'center',
+      sm: 'start',
     },
 
     columnGap: {
       xs: '20px',
       sm: '30px',
-      md: '40px',
+      md: '80px',
     },
 
     rowGap: {
@@ -157,6 +167,11 @@ export const Footer: React.FC = () => {
     },
 
     zIndex: 3,
+     transform: {
+      xs: 'none',
+      sm: 'translateX(40x)',
+      md: 'translateX(60px)',
+    },
   }}
 >
   {/* COLUMN 1 */}
@@ -184,14 +199,24 @@ export const Footer: React.FC = () => {
       href="#products"
       sx={blueLinkStyle}
     >
-      Products ↗
+      Products <CallMadeRoundedIcon   sx={{
+    fontSize: {
+      xs: '12px',
+      sm: '14px',
+    },
+  }}/>
     </MuiLink>
 
     <MuiLink
       href="#services"
       sx={blueLinkStyle}
     >
-      Services ↗
+      Services <CallMadeRoundedIcon   sx={{
+    fontSize: {
+      xs: '12px',
+      sm: '14px',
+    },
+  }}/>
     </MuiLink>
   </Box>
 
@@ -220,14 +245,24 @@ export const Footer: React.FC = () => {
       href="#who-we-are"
       sx={blueLinkStyle}
     >
-      About EagleEye ↗
+      About EagleEye <CallMadeRoundedIcon   sx={{
+    fontSize: {
+      xs: '12px',
+      sm: '14px',
+    },
+  }}/>
     </MuiLink>
 
     <MuiLink
       href="#contact"
       sx={blueLinkStyle}
     >
-      Contact ↗
+      Contact <CallMadeRoundedIcon   sx={{
+    fontSize: {
+      xs: '12px',
+      sm: '14px',
+    },
+  }}/>  
     </MuiLink>
   </Box>
 
@@ -237,10 +272,6 @@ export const Footer: React.FC = () => {
     sx={{
       display: 'flex',
 
-      /*
-       * XS: stack phone and email vertically.
-       * SM/MD: keep your original column layout.
-       */
       flexDirection: {
         xs: 'column',
         sm: 'column',
@@ -259,10 +290,6 @@ export const Footer: React.FC = () => {
 
       minWidth: 0,
 
-      /*
-       * XS: use the complete row.
-       * SM/MD: original behavior.
-       */
       gridColumn: {
         xs: '1 / -1',
         sm: 'auto',
@@ -273,10 +300,6 @@ export const Footer: React.FC = () => {
         sm: 'auto',
       },
 
-      /*
-       * Separate contact information from
-       * the navigation above.
-       */
       borderTop: {
         xs: '1px solid rgba(255, 255, 255, 0.20)',
         sm: 'none',
@@ -298,10 +321,6 @@ export const Footer: React.FC = () => {
       sx={{
         ...blueLinkStyle,
 
-        /*
-         * Make sure the phone number stays
-         * on one line on XS.
-         */
         whiteSpace: {
           xs: 'nowrap',
           sm: 'normal',
@@ -316,9 +335,6 @@ export const Footer: React.FC = () => {
       sx={{
         ...blueLinkStyle,
 
-        /*
-         * Email can wrap only when necessary.
-         */
         overflowWrap: 'anywhere',
       }}
     >
@@ -328,28 +344,28 @@ export const Footer: React.FC = () => {
 </Box>
 
           {/* LARGE EAGLEEYE SOLUTION TEXT */}
-          <Typography
-            aria-hidden="true"
-            sx={{
-              width: '100%',
-              margin: 0,
-              padding: 0,
-              whiteSpace: 'nowrap',
-              fontFamily:
-                "'Trueno', 'Plus Jakarta Sans', sans-serif",
-              fontWeight: 900,
-              fontSize: 'clamp(1.7rem, 8.2vw, 9.4rem)',
-              lineHeight: 0.85,
-              letterSpacing: '-0.045em',
-              color: 'rgba(210, 224, 255, 0.82)',
-              pointerEvents: 'none',
-              userSelect: 'none',
-              textAlign: 'center',
-              zIndex: 2,
-            }}
-          >
-            EAGLEEYE SOLUTION
-          </Typography>
+<Typography
+  aria-hidden="true"
+  sx={{
+    width: '100%',
+    margin: 0,
+    padding: 0,
+    whiteSpace: 'nowrap',
+    fontFamily: "'Trueno', 'Plus Jakarta Sans', sans-serif",
+    fontWeight: 900,
+    fontSize: 'clamp(1rem, 7.6vw, 9rem)',
+    lineHeight: 0.85,
+    letterSpacing: '-0.045em',
+    color: 'rgba(210, 224, 255, 0.82)',
+    pointerEvents: 'none',
+    wordSpacing: '0.18em',
+    userSelect: 'none',
+    textAlign: 'center',
+    zIndex: 2,
+  }}
+>
+  EAGLEEYE&nbsp;SOLUTION
+</Typography>
         </Box>
 
         {/* BOTTOM LEGAL & COPYRIGHT BAR */}

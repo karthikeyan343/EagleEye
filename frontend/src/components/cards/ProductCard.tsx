@@ -54,33 +54,43 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         },
       }}
     >
-      {product.image && (
-        <Box
-          component="img"
-          className="product-parallax-img"
-          src={product.image}
-          alt={product.title}
-          sx={{
-            position: "absolute",
-            inset: 0,
+{product.image && (
+  <Box
+    component="img"
+    className="product-parallax-img"
+    src={product.image}
+    alt={product.title}
+    sx={{
+      position: "absolute",
+      inset: 0,
 
-            width: "100%",
-            height: "100%",
+      width: "100%",
+      height: "100%",
 
-            objectFit: "cover",
-            objectPosition: "center",
+      objectFit: "cover",
 
-            display: "block",
+      /*
+       * Adjust image composition.
+       *
+       * ANPR image needs slightly different
+       * positioning because of its composition.
+       */
+      objectPosition:
+        product.title === "AI ANPR Camera"
+          ? "40% center"
+          : "center center",
 
-            zIndex: 1,
+      display: "block",
 
-            transition:
-              "transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)",
+      zIndex: 1,
 
-            willChange: "transform",
-          }}
-        />
-      )}
+      transition:
+        "transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)",
+
+      willChange: "transform",
+    }}
+  />
+)}
 
       <Box
         sx={{
@@ -118,7 +128,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             xs: 2,
             sm: 2.25,
             md: 2.75,
-            lg: 3,
+            lg: 3.5,
           },
 
           pb: {

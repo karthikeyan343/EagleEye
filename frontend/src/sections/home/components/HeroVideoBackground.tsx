@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import { keyframes } from "@emotion/react";
 import { Box } from "@mui/material";
 
 import {
@@ -7,86 +6,58 @@ import {
   resolveHeroVideoUrl,
 } from "../../../utils/videoLoader";
 
-/* =========================================================
-   CIRCULAR PROGRESS ANIMATION
-
-   The line starts at 0%
-   and progressively draws the complete circle.
-   ========================================================= */
-
-const circleProgress = keyframes`
-  from {
-    stroke-dashoffset: 100;
-  }
-
-  to {
-    stroke-dashoffset: 0;
-  }
-`;
-
-/* =========================================================
-   PROPS
-   ========================================================= */
-
 interface HeroVideoBackgroundProps {
   videos: HeroVideoConfig[];
 }
 
-/* =========================================================
-   COMPONENT
-   ========================================================= */
-
-const HeroVideoBackground: React.FC<
-  HeroVideoBackgroundProps
-> = ({ videos }) => {
+const HeroVideoBackground: React.FC<HeroVideoBackgroundProps> = ({
+  videos,
+}) => {
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const [slideProgress, setSlideProgress] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  /* =======================================================
-     NO VIDEOS
-     ======================================================= */
+  const animFrameRef = useRef<number | null>(null);
+
+  const slideStartRef = useRef<number>(Date.now());
 
   if (!videos || videos.length === 0) {
     return null;
   }
 
-  /* =======================================================
-     ACTIVE VIDEO
-     ======================================================= */
-
   const activeVideo = videos[activeIndex];
 
-  /* =======================================================
-     DURATION
-
-     Example:
-     7500 = 7.5 seconds
-     6000 = 6 seconds
-     ======================================================= */
-
   const duration =
-    activeVideo?.duration &&
-    activeVideo.duration > 0
+    activeVideo?.duration && activeVideo.duration > 0
       ? activeVideo.duration
       : 7500;
 
-  /* =======================================================
-     VIDEO URL
-     ======================================================= */
+  const videoUrl = resolveHeroVideoUrl(activeVideo.fileName);
 
-  const videoUrl = resolveHeroVideoUrl(
-    activeVideo.fileName
-  );
+  /*
+   * SVG circle configuration
+   * Matching mentor's indicator:
+   * 28px circle
+   * 11.5px radius
+   * 2px stroke
+   */
+  const circleSize = 28;
+  const center = circleSize / 2;
+  const radius = 11.5;
+  const strokeWidth = 2;
 
-  /* =======================================================
-     PLAY ACTIVE VIDEO
+  const circumference = 2 * Math.PI * radius;
 
-     Runs whenever activeIndex changes.
-     ======================================================= */
-
+  /*
+   * Reset video and progress when active slide changes
+   */
   useEffect(() => {
     const video = videoRef.current;
+
+    slideStartRef.current = Date.now();
+    setSlideProgress(0);
 
     if (!video) {
       return;
@@ -102,18 +73,61 @@ const HeroVideoBackground: React.FC<
     });
   }, [activeIndex]);
 
-  /* =======================================================
-     LOG
-     ======================================================= */
+  /*
+   * Circular progress animation
+   *
+   * The progress follows the configured duration
+   * and automatically moves to the next video
+   * when the circle reaches 100%.
+   */
+  useEffect(() => {
+    if (videos.length <= 1) {
+      return;
+    }
+
+    slideStartRef.current = Date.now();
+    setSlideProgress(0);
+
+    const updateProgress = () => {
+      const elapsed =
+        Date.now() - slideStartRef.current;
+
+      const progress = Math.min(
+        elapsed / duration,
+        1
+      );
+
+      setSlideProgress(progress);
+
+      if (progress >= 1) {
+        setActiveIndex(
+          (previousIndex) =>
+            (previousIndex + 1) % videos.length
+        );
+
+        return;
+      }
+
+      animFrameRef.current =
+        requestAnimationFrame(updateProgress);
+    };
+
+    animFrameRef.current =
+      requestAnimationFrame(updateProgress);
+
+    return () => {
+      if (animFrameRef.current !== null) {
+        cancelAnimationFrame(
+          animFrameRef.current
+        );
+      }
+    };
+  }, [activeIndex, duration, videos.length]);
 
   console.log(
     "Playing hero video:",
     videoUrl
   );
-
-  /* =======================================================
-     RENDER
-     ======================================================= */
 
   return (
     <Box
@@ -131,10 +145,7 @@ const HeroVideoBackground: React.FC<
         backgroundColor: "#001B5C",
       }}
     >
-      {/* ===================================================
-          BACKGROUND VIDEO
-          =================================================== */}
-
+      {/* HERO VIDEO */}
       <Box
         component="video"
         ref={videoRef}
@@ -173,10 +184,7 @@ const HeroVideoBackground: React.FC<
         }}
       />
 
-      {/* ===================================================
-          DARK OVERLAY
-          =================================================== */}
-
+      {/* DARK OVERLAY */}
       <Box
         sx={{
           position: "absolute",
@@ -191,10 +199,7 @@ const HeroVideoBackground: React.FC<
         }}
       />
 
-      {/* ===================================================
-          BLUE GRADIENT
-          =================================================== */}
-
+      {/* BLUE GRADIENT OVERLAY */}
       <Box
         sx={{
           position: "absolute",
@@ -209,10 +214,7 @@ const HeroVideoBackground: React.FC<
         }}
       />
 
-      {/* ===================================================
-          VIDEO NAVIGATION
-          =================================================== */}
-
+      {/* RIGHT SIDE SLIDE INDICATORS */}
       {videos.length > 1 && (
         <Box
           sx={{
@@ -220,8 +222,8 @@ const HeroVideoBackground: React.FC<
 
             right: {
               xs: 16,
-              sm: 20,
-              md: 24,
+              sm: 24,
+              md: 36,
             },
 
             top: "50%",
@@ -233,14 +235,29 @@ const HeroVideoBackground: React.FC<
 
             flexDirection: "column",
 
-            gap: 2,
+            alignItems: "center",
+
+            gap: 1.75,
 
             zIndex: 3,
+
+            pointerEvents: "auto",
           }}
         >
           {videos.map((video, index) => {
             const isActive =
               index === activeIndex;
+
+            /*
+             * Converts progress from 0 → 1
+             * into SVG stroke offset.
+             *
+             * 0%   = full circle hidden
+             * 100% = full circle visible
+             */
+            const strokeOffset =
+              circumference *
+              (1 - slideProgress);
 
             return (
               <Box
@@ -254,21 +271,15 @@ const HeroVideoBackground: React.FC<
                   index + 1
                 }`}
                 sx={{
-                  position: "relative",
-
-                  width: 36,
-                  height: 36,
+                  width: circleSize,
+                  height: circleSize,
 
                   padding: 0,
 
-                  borderRadius: "50%",
+                  border: "none",
 
-                  border:
-                    "2px solid rgba(255,255,255,0.65)",
-
-                  backgroundColor: isActive
-                    ? "rgba(255,255,255,0.15)"
-                    : "rgba(255,255,255,0.08)",
+                  background:
+                    "transparent",
 
                   display: "flex",
 
@@ -279,122 +290,89 @@ const HeroVideoBackground: React.FC<
 
                   cursor: "pointer",
 
-                  boxSizing: "border-box",
+                  position: "relative",
 
                   transition:
-                    "background-color 0.2s ease",
+                    "transform 0.25s ease",
 
                   "&:hover": {
-                    backgroundColor:
-                      "rgba(255,255,255,0.18)",
+                    transform:
+                      "scale(1.15)",
                   },
                 }}
               >
-                {/* =================================================
-                    ACTIVE CIRCULAR PROGRESS
-                    ================================================= */}
+                <svg
+                  width={circleSize}
+                  height={circleSize}
+                  viewBox={`0 0 ${circleSize} ${circleSize}`}
+                  style={{
+                    overflow: "visible",
+                  }}
+                >
+                  {/* OUTER CIRCLE / TRACK */}
+                  <circle
+                    cx={center}
+                    cy={center}
+                    r={radius}
+                    fill="none"
+                    stroke={
+                      isActive
+                        ? "rgba(255, 255, 255, 0.35)"
+                        : "rgba(255, 255, 255, 0.55)"
+                    }
+                    strokeWidth={
+                      strokeWidth
+                    }
+                  />
 
-                {isActive ? (
-                  <Box
-                    component="svg"
-                    key={`progress-${activeIndex}`}
-                    viewBox="0 0 36 36"
-                    sx={{
-                      position: "absolute",
-
-                      top: 0,
-                      left: 0,
-
-                      width: "100%",
-                      height: "100%",
-
-                      transform:
-                        "rotate(-90deg)",
-
-                      pointerEvents: "none",
-                    }}
-                  >
-                    {/* =============================================
-                        CIRCULAR PROGRESS LINE
-                        ============================================= */}
-
-                    <Box
-                      component="circle"
-                      cx="18"
-                      cy="18"
-                      r="14"
+                  {/* ACTIVE CIRCULAR PROGRESS */}
+                  {isActive && (
+                    <circle
+                      cx={center}
+                      cy={center}
+                      r={radius}
                       fill="none"
                       stroke="#ffffff"
-                      strokeWidth="2"
+                      strokeWidth={
+                        strokeWidth
+                      }
+                      strokeDasharray={
+                        circumference
+                      }
+                      strokeDashoffset={
+                        strokeOffset
+                      }
                       strokeLinecap="round"
-                      pathLength="100"
-                      strokeDasharray="100"
-                      strokeDashoffset="100"
-                      sx={{
-                        animation: `${circleProgress} ${duration}ms linear 1`,
-
+                      transform={`rotate(-90 ${center} ${center})`}
+                      style={{
+                        transition:
+                          "stroke-dashoffset 0.05s linear",
                         filter:
                           "drop-shadow(0 0 2px rgba(255,255,255,0.7))",
                       }}
-                      onAnimationEnd={() => {
-                        /*
-                         * IMPORTANT:
-                         *
-                         * The next video starts ONLY
-                         * after the circular line has
-                         * completed 100%.
-                         */
-
-                        if (
-                          index === activeIndex
-                        ) {
-                          setActiveIndex(
-                            (previousIndex) =>
-                              (previousIndex + 1) %
-                              videos.length
-                          );
-                        }
-                      }}
                     />
+                  )}
 
-                    {/* =============================================
-                        CENTER DOT
-                        ============================================= */}
-
-                    <Box
-                      component="circle"
-                      cx="18"
-                      cy="18"
-                      r="4"
-                      fill="#ffffff"
-                      sx={{
-                        transform:
-                          "rotate(90deg)",
-                        transformOrigin:
-                          "18px 18px",
-                      }}
-                    />
-                  </Box>
-                ) : (
-                  /* =================================================
-                     INACTIVE DOT
-                     ================================================= */
-
-                  <Box
-                    sx={{
-                      width: 8,
-                      height: 8,
-
-                      borderRadius:
-                        "50%",
-
-                      backgroundColor:
-                        "#ffffff",
-
-                      opacity: 0.55,
+                  {/* CENTER DOT */}
+                  <circle
+                    cx={center}
+                    cy={center}
+                    r={
+                      isActive
+                        ? 3.6
+                        : 3.2
+                    }
+                    fill={
+                      isActive
+                        ? "#ffffff"
+                        : "rgba(255, 255, 255, 0.55)"
+                    }
+                    style={{
+                      transition:
+                        "fill 0.3s ease, r 0.3s ease",
                     }}
                   />
-                )}
+                </svg>
               </Box>
             );
           })}
